@@ -53,6 +53,62 @@
              box-shadow:0 1px 8px rgba(0,0,0,.15); font-size:12px; z-index:2; font-variant-numeric:tabular-nums; }
   #readout b { font-size:14px; }
   .maplibregl-ctrl-attrib { font-size:10.5px; }
+  /* SWOT */
+  .wide { width:100%; margin-top:2px; font-weight:600; }
+  .btn.on, .cat.on { outline:3px solid #f2b705; outline-offset:2px; }
+  .swot-cats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0 4px; justify-items:center; }
+  .cat { width:40px; height:40px; border-radius:50%; border:0; color:#fff; font:800 19px "Segoe UI", system-ui, sans-serif; cursor:pointer; text-shadow:0 1px 2px rgba(0,0,0,.3); }
+  .hint { color:var(--muted); font-size:11px; min-height:14px; }
+  #swotCounts { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; margin:4px 0 0; }
+  .muted { color:var(--muted); }
+  .arming, .arming .maplibregl-canvas { cursor:crosshair !important; }
+  .swot-pin, .site-pin { width:26px; height:26px; border-radius:50%; border:2px solid #fff; color:#fff; display:flex; align-items:center; justify-content:center;
+    font:700 10.5px "Segoe UI", system-ui, sans-serif; box-shadow:0 1px 5px rgba(0,0,0,.4); cursor:grab; text-shadow:0 1px 1px rgba(0,0,0,.35); }
+  .site-pin { width:30px; height:30px; background:#1f2328; font-size:17px; cursor:pointer; border-width:2.5px; }
+  .pin-edit { font:13px "Segoe UI", system-ui, sans-serif; width:236px; }
+  .pin-edit .pe-head { display:flex; gap:8px; align-items:center; margin-bottom:6px; }
+  .pin-edit .badge { color:#fff; border-radius:10px; padding:2px 7px; font-weight:700; font-size:12px; }
+  .pin-edit select { flex:1; padding:4px; border:1px solid #d5d2cc; border-radius:6px; font:inherit; }
+  .pin-edit textarea { width:100%; border:1px solid #d5d2cc; border-radius:6px; padding:6px; font:inherit; resize:vertical; }
+  .pin-edit .pe-btns { display:flex; justify-content:space-between; margin-top:6px; }
+  .pin-edit .ok { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #report { position:absolute; top:12px; right:56px; width:440px; max-height:calc(100% - 100px); overflow:auto; background:var(--card);
+            border-radius:12px; box-shadow:0 2px 14px rgba(0,0,0,.22); z-index:3; }
+  #report[hidden] { display:none; }
+  #report header { position:sticky; top:0; background:#fff; padding:12px 14px 10px; border-bottom:1px solid var(--line); display:flex; align-items:center; z-index:1; }
+  #report header h1 { font-size:15px; margin:0; flex:1; letter-spacing:.3px; }
+  #repClose { border:0; background:none; font-size:22px; line-height:1; cursor:pointer; color:var(--muted); }
+  #repBody { padding:10px 14px 14px; }
+  .site-line { display:flex; flex-direction:column; margin-bottom:8px; } .site-line b { font-size:14px; } .site-line span { color:var(--muted); font-size:11.5px; }
+  #prog { background:#f6f4ef; border-radius:8px; padding:8px 10px; margin:6px 0 10px; font-size:12px; }
+  #prog .step { display:flex; gap:6px; padding:1px 0; } #prog .step span { width:14px; text-align:center; }
+  #prog .s-ok span { color:#2e8540; } #prog .s-bad span { color:#c0392b; } #prog .s-run span { color:var(--muted); }
+  .q { margin:12px 0 4px; }
+  .q h3 { display:flex; align-items:center; gap:10px; margin:0 0 6px; font-size:13px; }
+  .q h3 .big { width:34px; height:34px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font:800 19px "Segoe UI", sans-serif; flex:none; }
+  .q h3 b { display:block; letter-spacing:1px; } .q h3 small { color:#333; font-weight:600; font-size:11px; }
+  .q ul { list-style:none; margin:0; padding:0 0 0 4px; }
+  .q li { display:flex; gap:6px; align-items:flex-start; padding:3px 0; border-bottom:1px dashed #eee; font-size:12.5px; }
+  .q li.none { color:var(--muted); border:0; }
+  .q .code { font-weight:700; min-width:24px; font-size:11.5px; padding-top:1px; }
+  .q .code.pinned { cursor:pointer; text-decoration:underline dotted; }
+  .q .body { flex:1; display:flex; flex-direction:column; }
+  .q .txt { outline:none; border-radius:4px; padding:0 2px; } .q .txt:focus { background:#fff8e1; }
+  .q .txt:empty::before { content:attr(data-ph); color:#aaa; }
+  .q .src { color:#999; font-size:10px; }
+  .q .x { border:0; background:none; color:#bbb; cursor:pointer; font-size:16px; line-height:1; padding:0 2px; } .q .x:hover { color:#c0392b; }
+  .q .add { border:0; background:none; color:var(--accent); cursor:pointer; font:inherit; font-size:12px; padding:4px 0 0 4px; }
+  .facts-h { margin-top:20px; }
+  .fact { border-top:1px solid var(--line); padding:6px 0; } .fact summary { cursor:pointer; font-weight:600; padding:2px 0 4px; }
+  .kv { display:flex; justify-content:space-between; gap:10px; font-size:12px; padding:2px 0; } .kv span { color:var(--muted); } .kv b { font-weight:600; text-align:right; }
+  .grp { font-size:12px; margin:5px 0; } .grp div { color:#333; font-size:11.5px; }
+  .danger { margin:4px 0; padding-left:18px; font-size:12px; } .danger li { margin:3px 0; }
+  .tag { background:#ef6c4d; color:#fff; border-radius:4px; padding:0 4px; font-size:10px; font-weight:700; }
+  .srcline { color:#999; font-size:10px; margin-top:4px; }
+  .chart { width:100%; height:auto; font:9px "Segoe UI", sans-serif; fill:#666; }
+  .legend { display:flex; gap:10px; font-size:10.5px; color:var(--muted); margin-bottom:4px; } .legend i { display:inline-block; width:10px; height:8px; margin-right:3px; }
+  .disclaimer { color:var(--muted); font-size:10.5px; line-height:1.4; border-top:1px solid var(--line); padding-top:8px; margin-top:12px; }
+  @media (max-width:600px) { #report { left:8px; right:8px; width:auto; top:auto; bottom:8px; max-height:62%; } }
   @media (max-width:600px) { #panel { width:calc(100% - 70px); max-height:calc(100% - 90px); } #readout { display:none; } .maplibregl-ctrl-attrib { font-size:9px; } }
 </style>
 </head>
@@ -107,6 +163,25 @@
       <button class="btn" id="bare" title="Turn every map feature off to see only the land">Bare earth</button>
       <button class="btn" id="all">Show all</button>
     </div>
+    <h2>SWOT site analysis</h2>
+    <button class="btn wide" id="autoBtn" title="Click a site anywhere on Earth for a draft SWOT from open data">🔍 Auto SWOT: analyse a site</button>
+    <div class="swot-cats">
+      <button class="cat" data-cat="S" style="background:#25344a" title="Strength: existing positive site attribute">S</button>
+      <button class="cat" data-cat="W" style="background:#86b4d3" title="Weakness: existing site limitation">W</button>
+      <button class="cat" data-cat="O" style="background:#3d5f86" title="Opportunity: potential for positive design">O</button>
+      <button class="cat" data-cat="T" style="background:#ef6c4d" title="Threat: external risk or future challenge">T</button>
+    </div>
+    <div id="swotHint" class="hint">Pick a letter, then click the map to pin a point.</div>
+    <div id="swotCounts"></div>
+    <div class="presets">
+      <button class="btn" id="swotOpen" title="Open the full SWOT sheet and site facts">Open SWOT</button>
+      <button class="btn" id="swotExport" title="Download the SWOT as a file">Export</button>
+      <button class="btn" id="swotImport" title="Load a SWOT file">Import</button>
+      <button class="btn" id="swotClear" title="Remove all points">Clear</button>
+    </div>
+    <input type="file" id="swotFile" accept=".json,application/json" hidden>
+    <label class="row" style="margin-top:6px"><input type="checkbox" id="swotOnImage" checked><span class="l">Add SWOT pins &amp; sheet to saved image</span></label>
+
     <h2>Save image</h2>
     <div class="save">
       <select id="saveScale" title="Image size">
@@ -122,6 +197,11 @@
 </aside>
 
 <div id="readout">Move the cursor over the map</div>
+
+<aside id="report" hidden>
+  <header><h1 id="repTitle">SWOT analysis</h1><button id="repClose" title="Close">×</button></header>
+  <div id="repBody"></div>
+</aside>
 
 <script>
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
@@ -431,11 +511,12 @@ document.getElementById("saveBtn").addEventListener("click", () => whenReady(asy
     g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(8 * u, 10 * u); g.lineTo(0, 5 * u); g.closePath(); g.fillStyle = "#1f2328"; g.fill();
     g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(-8 * u, 10 * u); g.lineTo(0, 5 * u); g.closePath(); g.fillStyle = "#fff"; g.fill(); g.stroke();
     g.font = font(700, 11); g.fillStyle = "#1f2328"; g.fillText("N", 0, -24 * u); g.restore(); g.textAlign = "left";
-    const blob = await new Promise(r => out.toBlob(r, "image/png"));
+    const final = window.swotCompose && document.getElementById("swotOnImage").checked ? window.swotCompose(out, H, u) : out;
+    const blob = await new Promise(r => final.toBlob(r, "image/png"));
     const name = `${(lastPlace.split(",")[0] || "terrain").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "terrain"}-${date.toISOString().slice(0, 10)}.png`;
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-    msg.textContent = `Saved ${name} (${out.width} × ${out.height} px) to your Downloads.`;
+    msg.textContent = `Saved ${name} (${final.width} × ${final.height} px) to your Downloads.`;
   } catch (err) {
     msg.textContent = "Couldn't save: " + err.message;
   } finally {
@@ -472,6 +553,7 @@ map.on("mousemove", async e => {
   readout.innerHTML = `Elevation <b>${Math.round(h)} m</b> · ${ll}`;
 });
 </script>
+<script src="swot.js"></script>
 <script>
 // installable app (Windows, macOS, Linux, ChromeOS, Android)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");

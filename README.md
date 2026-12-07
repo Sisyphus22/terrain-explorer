@@ -27,6 +27,11 @@ To uninstall: open the app → the **⋯** menu in its title bar → **Uninstall
 - **Elevation under the cursor**, in metres.
 - **Save PNG** at screen, 2× or 3× resolution, with scale bar, north arrow and credits.
 - The address bar keeps the current view, so you can copy the link to share an exact spot.
+- **SWOT site analysis** (for architecture and design students):
+  - Pin **S**trengths, **W**eaknesses, **O**pportunities and **T**hreats on the map, each with your own note. Drag pins to move them.
+  - **🔍 Auto SWOT:** click any site on Earth and get a draft SWOT plus site facts from open data: terrain (slope, which way it faces, high or low ground), climate, **fire weather**, **climate change to the 2040s**, soil, animals and plants recorded nearby, **dangerous species** (venomous snakes and spiders, crocodiles, big cats, disease-carrying insects, termites, toxic plants), threatened species, earthquakes, roads, towns, hospitals, water, coast and protected areas.
+  - Edit, add or delete any point, **Export / Import** the SWOT as a file, and add the pins plus a SWOT sheet to the saved PNG.
+  - Auto SWOT is a desktop first pass, not a site survey: check every point on site and against local planning, flood, fire and ecology maps.
 
 ## Data sources and credits
 
@@ -36,5 +41,6 @@ To uninstall: open the app → the **⋯** menu in its title bar → **Uninstall
 - NSW imagery and maps: © **Spatial Services NSW** (DCS), CC BY 4.0.
 - Place search: Esri World Geocoder, with Photon (komoot) as the fallback.
 - Map rendering: MapLibre GL JS and maplibre-contour.
+- Auto SWOT: climate and fire weather from ERA5 via **Open-Meteo** (archive and CMIP6 climate APIs); soil from **ISRIC SoilGrids**; species records from **GBIF.org** with IUCN Red List categories; earthquakes from the **USGS** catalogue; roads, water, towns and protected areas from **OpenStreetMap** via the Overpass API; place names from the Esri World Geocoder.
 
 For personal and educational, non-commercial use. Please keep the credits shown on the map and on saved images.
