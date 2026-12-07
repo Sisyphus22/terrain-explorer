@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrain Explorer</title>
+<meta name="description" content="Explore the terrain of anywhere on Earth: relief shading, 3D terrain, contours and switchable map layers.">
+<meta name="theme-color" content="#2f6fb0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Terrain Explorer">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-contour@0.2.0/dist/index.min.js"></script>
+<style>
+  :root { --ink:#1f2328; --muted:#6b7078; --line:#e6e4df; --accent:#2f6fb0; --card:rgba(255,255,255,.96); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font:13px/1.35 "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; color:var(--ink); }
+  #map { position:absolute; inset:0; background:#f7f6f2; }
+  #panel { position:absolute; top:12px; left:12px; width:276px; max-height:calc(100% - 24px); overflow:auto;
+           background:var(--card); border-radius:12px; box-shadow:0 2px 14px rgba(0,0,0,.18); z-index:2; }
+  #panel header { padding:12px 14px 10px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px; }
+  #panel header h1 { font-size:15px; margin:0; letter-spacing:.3px; flex:1; }
+  #collapse { border:0; background:none; font-size:18px; cursor:pointer; color:var(--muted); padding:0 4px; }
+  #panel.min .body { display:none; }
+  .body { padding:4px 14px 12px; }
+  .search { display:flex; gap:6px; margin:10px 0 4px; }
+  .search input { flex:1; padding:7px 9px; border:1px solid #d5d2cc; border-radius:7px; font:inherit; }
+  .search button, .btn { padding:6px 10px; border:1px solid #d5d2cc; background:#fff; border-radius:7px; cursor:pointer; font:inherit; }
+  .search button { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #searchMsg { color:var(--muted); font-size:11px; min-height:14px; }
+  h2 { font-size:10.5px; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin:14px 0 6px; font-weight:600; }
+  .base { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .base label { display:flex; align-items:center; gap:6px; padding:5px 7px; border:1px solid var(--line); border-radius:7px; cursor:pointer; font-size:12px; }
+  .base label:has(input:checked) { border-color:var(--accent); background:#eef4fb; }
+  .base input { margin:0; }
+  .row { display:flex; align-items:center; gap:8px; padding:4px 0; cursor:pointer; user-select:none; }
+  .row input[type=checkbox] { margin:0; accent-color:var(--accent); width:15px; height:15px; }
+  .sw { width:22px; height:10px; border-radius:2px; flex:none; }
+  .row span.l { flex:1; }
+  .slider { display:flex; align-items:center; gap:8px; padding:0 0 4px 23px; color:var(--muted); font-size:11px; }
+  .slider input { flex:1; accent-color:var(--accent); }
+  .presets { display:flex; gap:6px; margin-top:10px; }
+  .presets .btn { flex:1; font-size:12px; }
+  .save { display:flex; gap:6px; margin-top:6px; }
+  .save select { flex:1; padding:6px; border:1px solid #d5d2cc; border-radius:7px; font:inherit; background:#fff; }
+  .save .btn { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  #saveMsg { color:var(--muted); font-size:11px; min-height:14px; margin-top:4px; }
+  .note { color:var(--muted); font-size:10.5px; margin-top:12px; line-height:1.4; }
+  #readout { position:absolute; right:12px; bottom:62px; background:var(--card); padding:6px 10px; border-radius:8px;
+             box-shadow:0 1px 8px rgba(0,0,0,.15); font-size:12px; z-index:2; font-variant-numeric:tabular-nums; }
+  #readout b { font-size:14px; }
+  .maplibregl-ctrl-attrib { font-size:10.5px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<aside id="panel">
+  <header><h1>⛰ Terrain Explorer</h1><button id="installBtn" class="btn" style="display:none;padding:4px 9px;font-size:12px" title="Install as an app on this computer">Install app</button><button id="collapse" title="Hide / show panel">–</button></header>
+  <div class="body">
+    <form class="search" id="searchForm">
+      <input id="q" placeholder="Search any place in the world…" autocomplete="off">
+      <button>Go</button>
+    </form>
+    <div id="searchMsg"></div>
+
+    <h2>Base map</h2>
+    <div class="base" id="baseChoices">
+      <label><input type="radio" name="base" value="paper" checked> Plain paper</label>
+      <label><input type="radio" name="base" value="esri-imagery"> Esri satellite</label>
+      <label><input type="radio" name="base" value="esri-topo"> Esri topo</label>
+      <label><input type="radio" name="base" value="nsw-imagery"> NSW aerial</label>
+      <label><input type="radio" name="base" value="nsw-topo"> NSW topo</label>
+      <label><input type="radio" name="base" value="nsw-base"> NSW base</label>
+    </div>
+
+    <h2>Terrain</h2>
+    <label class="row"><input type="checkbox" data-group="relief-esri" checked><span class="sw" style="background:linear-gradient(90deg,#777,#eee)"></span><span class="l">Relief shading (Esri)</span></label>
+    <div class="slider">strength <input type="range" id="reliefOpacity" min="0" max="1" step="0.05" value="0.55"></div>
+    <label class="row"><input type="checkbox" data-group="relief-live"><span class="sw" style="background:linear-gradient(90deg,#5b4a3a,#fff)"></span><span class="l">Sharp relief (from elevation)</span></label>
+    <label class="row"><input type="checkbox" id="terrain3d"><span class="sw" style="background:linear-gradient(135deg,#c9b79c,#6f8f5a)"></span><span class="l">3D terrain</span></label>
+    <div class="slider">height ×<span id="exVal">1.5</span> <input type="range" id="exaggeration" min="1" max="4" step="0.1" value="1.5"></div>
+    <label class="row"><input type="checkbox" data-group="contours"><span class="sw" style="background:repeating-linear-gradient(0deg,#fff 0 2px,#a07a55 2px 3px)"></span><span class="l">Contour lines</span></label>
+
+    <h2>Map features</h2>
+    <div id="features">
+      <label class="row"><input type="checkbox" data-group="roads" checked><span class="sw" style="background:#e8b445"></span><span class="l">Roads</span></label>
+      <label class="row"><input type="checkbox" data-group="roadnames" checked><span class="sw" style="background:#fff;border:1px solid #bbb"></span><span class="l">Road names</span></label>
+      <label class="row"><input type="checkbox" data-group="rail" checked><span class="sw" style="background:repeating-linear-gradient(90deg,#777 0 4px,#fff 4px 7px)"></span><span class="l">Railways</span></label>
+      <label class="row"><input type="checkbox" data-group="buildings" checked><span class="sw" style="background:#d6d0c6"></span><span class="l">Buildings</span></label>
+      <label class="row"><input type="checkbox" data-group="buildings3d"><span class="sw" style="background:linear-gradient(135deg,#eee,#a9a196)"></span><span class="l">3D buildings</span></label>
+      <label class="row"><input type="checkbox" data-group="rivers" checked><span class="sw" style="background:#5fa5dc;height:3px"></span><span class="l">Rivers &amp; creeks</span></label>
+      <label class="row"><input type="checkbox" data-group="water" checked><span class="sw" style="background:#a9d3f0"></span><span class="l">Lakes, dams &amp; sea</span></label>
+      <label class="row"><input type="checkbox" data-group="waternames" checked><span class="sw" style="background:#fff;border:1px solid #5fa5dc"></span><span class="l">River &amp; lake names</span></label>
+      <label class="row"><input type="checkbox" data-group="places" checked><span class="sw" style="background:#333;height:4px"></span><span class="l">Place names</span></label>
+      <label class="row"><input type="checkbox" data-group="peaks" checked><span class="sw" style="background:#8a6a45;height:4px"></span><span class="l">Peaks &amp; spot heights</span></label>
+      <label class="row"><input type="checkbox" data-group="veg" checked><span class="sw" style="background:#cfe5bd"></span><span class="l">Parks &amp; bushland</span></label>
+      <label class="row"><input type="checkbox" data-group="landuse" checked><span class="sw" style="background:#e7e3dc"></span><span class="l">Land use (towns, industry, mines)</span></label>
+      <label class="row"><input type="checkbox" data-group="poi"><span class="sw" style="background:#9a9a9a;height:4px"></span><span class="l">Points of interest</span></label>
+      <label class="row"><input type="checkbox" data-group="bounds" checked><span class="sw" style="background:repeating-linear-gradient(90deg,#9e8db0 0 5px,#fff 5px 8px)"></span><span class="l">Boundaries</span></label>
+    </div>
+    <div class="presets">
+      <button class="btn" id="bare" title="Turn every map feature off to see only the land">Bare earth</button>
+      <button class="btn" id="all">Show all</button>
+    </div>
+    <h2>Save image</h2>
+    <div class="save">
+      <select id="saveScale" title="Image size">
+        <option value="1">Screen size</option>
+        <option value="2" selected>High-res (2×)</option>
+        <option value="3">Print (3×)</option>
+      </select>
+      <button class="btn" id="saveBtn">⬇ Save PNG</button>
+    </div>
+    <div id="saveMsg">Saves exactly what you see, with scale bar, north arrow &amp; credits.</div>
+    <p class="note">Drag to pan · scroll to zoom · right-drag (or Ctrl+drag) to tilt &amp; rotate in 3D. The page needs an internet connection: all map data streams live from the services credited bottom-right.</p>
+  </div>
+</aside>
+
+<div id="readout">Move the cursor over the map</div>
+
+<script>
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+const NSW  = "https://maps.six.nsw.gov.au/arcgis/rest/services/public/";
+const TERRARIUM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+const NAME = ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]];
+const F_REG = ["Noto Sans Regular"], F_BOLD = ["Noto Sans Bold"], F_IT = ["Noto Sans Italic"];
+
+// Elevation (NASA SRTM / USGS / NGA, via AWS Terrain Tiles) shared by contours, relief and 3D
+const dem = new mlcontour.DemSource({ url: TERRARIUM, encoding: "terrarium", maxzoom: 13, worker: true });
+dem.setupMaplibre(maplibregl);
+
+const raster = (url, maxzoom, attribution) => ({ type: "raster", tiles: [url], tileSize: 256, maxzoom, attribution });
+
+// road width by class and zoom; k scales it, add pads it for the casing
+function roadWidth(k = 1, add = 0) {
+  const m = (vals) => ["+", ["*", k, ["match", ["get", "class"],
+      "motorway", vals[0], "trunk", vals[0], "primary", vals[1], "secondary", vals[2], "tertiary", vals[3],
+      "minor", vals[4], "service", vals[5], vals[6]]], add];
+  return ["interpolate", ["exponential", 1.6], ["zoom"],
+    5,  m([0.7, 0.5, 0, 0, 0, 0, 0]),
+    9,  m([1.6, 1.2, 0.8, 0.5, 0, 0, 0]),
+    12, m([3, 2.4, 2, 1.6, 0.9, 0.4, 0.3]),
+    15, m([8, 7, 6, 5.5, 4, 2, 1.2]),
+    18, m([26, 22, 20, 18, 14, 8, 4])];
+}
+const ROAD_CLASSES = ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service"];
+const MAJOR = ["motorway", "trunk", "primary"];
+
+const layers = [
+  { id: "paper", type: "background", paint: { "background-color": "#f7f6f2" } },
+  { id: "esri-imagery", type: "raster", source: "esri-imagery", meta: "base", layout: { visibility: "none" } },
+  { id: "esri-topo", type: "raster", source: "esri-topo", meta: "base", layout: { visibility: "none" } },
+  { id: "nsw-imagery", type: "raster", source: "nsw-imagery", meta: "base", layout: { visibility: "none" } },
+  { id: "nsw-topo", type: "raster", source: "nsw-topo", meta: "base", layout: { visibility: "none" } },
+  { id: "nsw-base", type: "raster", source: "nsw-base", meta: "base", layout: { visibility: "none" } },
+
+  // land cover & use
+  { id: "landcover", type: "fill", source: "omt", "source-layer": "landcover", group: "veg",
+    paint: { "fill-color": ["match", ["get", "class"], "wood", "#d3e6c4", "grass", "#e6efd6", "farmland", "#eef1e0",
+               "wetland", "#d7ecea", "sand", "#f1ead6", "rock", "#e6e2da", "ice", "#f4f8fb", "#e9efdd"], "fill-opacity": 0.75 } },
+  { id: "landuse", type: "fill", source: "omt", "source-layer": "landuse", group: "landuse",
+    paint: { "fill-color": ["match", ["get", "class"], "residential", "#ebe9e5", "suburb", "#ebe9e5", "neighbourhood", "#ebe9e5",
+               "industrial", "#e8e1d8", "commercial", "#eee4e0", "retail", "#eee4e0", "quarry", "#ddd3c3", "railway", "#e6e3df",
+               "cemetery", "#dfe9d8", "school", "#f2ecd6", "university", "#f2ecd6", "college", "#f2ecd6", "hospital", "#f3e3e1",
+               "stadium", "#e2ecd8", "pitch", "#d9ebcd", "#ecebe7"], "fill-opacity": 0.85 } },
+  { id: "park", type: "fill", source: "omt", "source-layer": "park", group: "veg",
+    paint: { "fill-color": "#cfe5bd", "fill-opacity": 0.55, "fill-outline-color": "#98bf86" } },
+
+  // terrain shading
+  { id: "relief-esri", type: "raster", source: "esri-hillshade", group: "relief-esri",
+    paint: { "raster-opacity": 0.55, "raster-contrast": 0.15 } },
+  { id: "relief-live", type: "hillshade", source: "dem-shade", group: "relief-live", layout: { visibility: "none" },
+    paint: { "hillshade-exaggeration": 0.6, "hillshade-shadow-color": "#4a3b2c", "hillshade-highlight-color": "#ffffff",
+             "hillshade-accent-color": "#2d241b" } },
+
+  // water
+  { id: "water", type: "fill", source: "omt", "source-layer": "water", group: "water",
+    paint: { "fill-color": "#a9d3f0" } },
+  { id: "rivers", type: "line", source: "omt", "source-layer": "waterway", group: "rivers",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": "#5fa5dc",
+             "line-width": ["interpolate", ["exponential", 1.4], ["zoom"],
+               8, ["match", ["get", "class"], "river", 0.9, 0.2],
+               12, ["match", ["get", "class"], "river", 2, "canal", 1.2, 0.7],
+               16, ["match", ["get", "class"], "river", 6, "canal", 3, 1.8],
+               19, ["match", ["get", "class"], "river", 14, "canal", 6, 3.5]] } },
+
+  // contours
+  { id: "contours", type: "line", source: "contours", "source-layer": "contours", group: "contours", layout: { visibility: "none" },
+    paint: { "line-color": "#9a7350", "line-opacity": ["match", ["get", "level"], 1, 0.9, 0.55],
+             "line-width": ["match", ["get", "level"], 1, 1.1, 0.5] } },
+
+  // boundaries
+  { id: "bounds", type: "line", source: "omt", "source-layer": "boundary", group: "bounds",
+    filter: ["all", ["<=", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
+    paint: { "line-color": "#9e8db0", "line-dasharray": [4, 2],
+             "line-width": ["match", ["get", "admin_level"], 2, 1.4, 0.9] } },
+
+  // roads
+  { id: "tracks", type: "line", source: "omt", "source-layer": "transportation", group: "roads", minzoom: 12,
+    filter: ["in", ["get", "class"], ["literal", ["track", "path"]]],
+    paint: { "line-color": "#a8957a", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.5, 17, 1.4], "line-dasharray": [3, 2] } },
+  { id: "road-casing", type: "line", source: "omt", "source-layer": "transportation", group: "roads",
+    filter: ["in", ["get", "class"], ["literal", ROAD_CLASSES]],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["match", ["get", "class"], MAJOR, "#b68524", "#c8c2b8"],
+             "line-width": roadWidth(1, 1.4), "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0, 11, 1] } },
+  { id: "road-fill", type: "line", source: "omt", "source-layer": "transportation", group: "roads",
+    filter: ["in", ["get", "class"], ["literal", ROAD_CLASSES]],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["match", ["get", "class"], MAJOR, "#e8b445", "secondary", "#fbf3dc", "#ffffff"],
+             "line-width": roadWidth(1, 0) } },
+  { id: "runways", type: "line", source: "omt", "source-layer": "aeroway", group: "roads",
+    filter: ["==", ["geometry-type"], "LineString"],
+    paint: { "line-color": "#c9c6c0", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 20] } },
+  { id: "rail", type: "line", source: "omt", "source-layer": "transportation", group: "rail",
+    filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]],
+    paint: { "line-color": "#7d7d7d", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 16, 3] } },
+  { id: "rail-dash", type: "line", source: "omt", "source-layer": "transportation", group: "rail", minzoom: 12,
+    filter: ["in", ["get", "class"], ["literal", ["rail", "transit"]]],
+    paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 16, 1.6], "line-dasharray": [3, 3] } },
+
+  // buildings
+  { id: "buildings", type: "fill", source: "omt", "source-layer": "building", group: "buildings", minzoom: 13,
+    paint: { "fill-color": "#d6d0c6", "fill-outline-color": "#b7afa3" } },
+  { id: "buildings3d", type: "fill-extrusion", source: "omt", "source-layer": "building", group: "buildings3d", minzoom: 14,
+    layout: { visibility: "none" },
+    paint: { "fill-extrusion-color": "#dcd6cc", "fill-extrusion-opacity": 0.9,
+             "fill-extrusion-height": ["coalesce", ["get", "render_height"], 5],
+             "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0] } },
+
+  // labels
+  { id: "contour-labels", type: "symbol", source: "contours", "source-layer": "contours", group: "contours",
+    filter: [">", ["get", "level"], 0],
+    layout: { visibility: "none", "symbol-placement": "line", "text-field": ["concat", ["number-format", ["get", "ele"], {}], " m"],
+              "text-font": F_BOLD, "text-size": 10 },
+    paint: { "text-color": "#7a5634", "text-halo-color": "rgba(255,255,255,.9)", "text-halo-width": 1.4 } },
+  { id: "river-names", type: "symbol", source: "omt", "source-layer": "waterway", group: "waternames", minzoom: 11,
+    layout: { "symbol-placement": "line", "text-field": NAME, "text-font": F_IT, "text-size": 11, "text-letter-spacing": 0.15 },
+    paint: { "text-color": "#2f78b7", "text-halo-color": "#fff", "text-halo-width": 1.3 } },
+  { id: "water-names", type: "symbol", source: "omt", "source-layer": "water_name", group: "waternames",
+    layout: { "text-field": NAME, "text-font": F_IT, "text-size": ["match", ["get", "class"], "ocean", 15, "sea", 13, 11],
+              "text-letter-spacing": 0.15, "text-max-width": 8 },
+    paint: { "text-color": "#2f78b7", "text-halo-color": "rgba(255,255,255,.85)", "text-halo-width": 1.2 } },
+  { id: "road-names", type: "symbol", source: "omt", "source-layer": "transportation_name", group: "roadnames", minzoom: 12,
+    layout: { "symbol-placement": "line", "text-field": NAME, "text-font": F_REG,
+              "text-size": ["interpolate", ["linear"], ["zoom"], 12, 9.5, 17, 12.5] },
+    paint: { "text-color": "#3d3d3d", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
+  { id: "poi", type: "symbol", source: "omt", "source-layer": "poi", group: "poi", minzoom: 14,
+    filter: ["<=", ["get", "rank"], 20], layout: { visibility: "none", "text-field": NAME, "text-font": F_REG, "text-size": 10.5, "text-max-width": 8 },
+    paint: { "text-color": "#6b6b6b", "text-halo-color": "#fff", "text-halo-width": 1.3 } },
+  { id: "peaks", type: "symbol", source: "omt", "source-layer": "mountain_peak", group: "peaks", minzoom: 9,
+    layout: { "text-field": ["format", "▲ ", {}, NAME, {}, ["case", ["has", "ele"], ["concat", "\n", ["to-string", ["get", "ele"]], " m"], ""], { "font-scale": 0.85 }],
+              "text-font": F_REG, "text-size": 10.5, "text-max-width": 9 },
+    paint: { "text-color": "#7a5634", "text-halo-color": "rgba(255,255,255,.9)", "text-halo-width": 1.3 } },
+  { id: "places", type: "symbol", source: "omt", "source-layer": "place", group: "places",
+    layout: { "text-field": NAME, "symbol-sort-key": ["get", "rank"],
+              "text-font": ["match", ["get", "class"], ["city", "town", "country", "state"], ["literal", F_BOLD], ["literal", F_REG]],
+              "text-size": ["match", ["get", "class"], "country", 15, "state", 12, "city", 17, "town", 14, "village", 12,
+                             "suburb", 11, "neighbourhood", 10, 10.5],
+              "text-transform": ["match", ["get", "class"], ["state", "suburb", "neighbourhood"], "uppercase", "none"],
+              "text-letter-spacing": ["match", ["get", "class"], ["state", "suburb", "neighbourhood"], 0.15, 0.02],
+              "text-max-width": 8 },
+    paint: { "text-color": ["match", ["get", "class"], ["suburb", "neighbourhood", "state"], "#6a6a6a", "#1f1f1f"],
+             "text-halo-color": "rgba(255,255,255,.92)", "text-halo-width": 1.6 } },
+];
+
+const sources = {
+  omt: { type: "vector", url: "https://tiles.openfreemap.org/planet",
+         attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' },
+  "esri-hillshade": raster(ESRI + "Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}", 16, "Relief: Esri, USGS, NGA, NASA, CGIAR, GEBCO, Maxar, Airbus DS &amp; the GIS User Community"),
+  "esri-imagery": raster(ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", 19, "Imagery: Esri, Maxar, Earthstar Geographics"),
+  "esri-topo": raster(ESRI + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", 19, "Topo: Esri, HERE, Garmin, USGS, NGA, NASA"),
+  "nsw-imagery": raster(NSW + "NSW_Imagery/MapServer/tile/{z}/{y}/{x}", 21, "© Spatial Services NSW (DCS)"),
+  "nsw-topo": raster(NSW + "NSW_Topo_Map/MapServer/tile/{z}/{y}/{x}", 16, "© Spatial Services NSW (DCS)"),
+  "nsw-base": raster(NSW + "NSW_Base_Map/MapServer/tile/{z}/{y}/{x}", 19, "© Spatial Services NSW (DCS)"),
+  "dem-shade":   { type: "raster-dem", tiles: [dem.sharedDemProtocolUrl], encoding: "terrarium", tileSize: 256, maxzoom: 13,
+                   attribution: "Elevation: NASA SRTM, USGS, NGA &amp; others via AWS Terrain Tiles" },
+  "dem-terrain": { type: "raster-dem", tiles: [dem.sharedDemProtocolUrl], encoding: "terrarium", tileSize: 256, maxzoom: 13 },
+  contours: { type: "vector", maxzoom: 15, tiles: [dem.contourProtocolUrl({
+      thresholds: { 8: [200, 1000], 9: [100, 500], 10: [50, 250], 11: [25, 100], 12: [20, 100], 13: [10, 50], 14: [5, 25] },
+      contourLayer: "contours", elevationKey: "ele", levelKey: "level", extent: 4096, buffer: 1 })] },
+};
+
+// strip helper keys before giving layers to MapLibre
+const GROUP = {}, mlLayers = layers.map(l => {
+  const { group, meta, ...rest } = l;
+  if (group) (GROUP[group] ||= []).push(l.id);
+  return rest;
+});
+
+const map = new maplibregl.Map({
+  container: "map",
+  style: { version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", sources, layers: mlLayers },
+  center: [150.905, -32.29], zoom: 11.6, hash: true, maxPitch: 80,
+  attributionControl: { compact: false },
+  canvasContextAttributes: { preserveDrawingBuffer: true }, preserveDrawingBuffer: true,
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+map.addControl(new maplibregl.ScaleControl({ unit: "metric", maxWidth: 140 }), "bottom-right");
+map.addControl(new maplibregl.FullscreenControl(), "top-right");
+map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), "top-right");
+
+// run map changes only once the style has loaded (clicks made earlier are queued)
+let styleReady = false; const queue = [];
+const whenReady = fn => styleReady ? fn() : queue.push(fn);
+map.on("load", () => { styleReady = true; queue.splice(0).forEach(f => f()); });
+
+const setGroup = (g, on) => whenReady(() => (GROUP[g] || []).forEach(id => map.getLayer(id) && map.setLayoutProperty(id, "visibility", on ? "visible" : "none")));
+
+map.on("load", () => {
+  document.querySelectorAll("input[data-group]").forEach(cb => {
+    setGroup(cb.dataset.group, cb.checked);
+    cb.addEventListener("change", () => {
+      setGroup(cb.dataset.group, cb.checked);
+      if (cb.dataset.group === "buildings3d" && cb.checked && map.getPitch() < 30) map.easeTo({ pitch: 55, zoom: Math.max(map.getZoom(), 15.5) });
+    });
+  });
+});
+
+// base maps
+// on photo / ready-made map backgrounds, drop the area tints and soften the shading so the base shows through
+const FILL_OPACITY = { landcover: 0.75, landuse: 0.85, park: 0.55 };
+const reliefSlider = document.getElementById("reliefOpacity");
+document.querySelectorAll("input[name=base]").forEach(r => r.addEventListener("change", () => whenReady(() => {
+  ["esri-imagery", "esri-topo", "nsw-imagery", "nsw-topo", "nsw-base"].forEach(id =>
+    map.setLayoutProperty(id, "visibility", id === r.value ? "visible" : "none"));
+  const plain = r.value === "paper";
+  for (const [id, o] of Object.entries(FILL_OPACITY)) map.setPaintProperty(id, "fill-opacity", plain ? o : 0);
+  map.setPaintProperty("water", "fill-opacity", plain ? 1 : 0.55);
+  map.setPaintProperty("buildings", "fill-opacity", plain ? 1 : 0.45);
+  reliefSlider.value = plain ? 0.55 : 0.2;
+  map.setPaintProperty("relief-esri", "raster-opacity", +reliefSlider.value);
+})));
+
+// relief strength
+document.getElementById("reliefOpacity").addEventListener("input", e => whenReady(() => map.setPaintProperty("relief-esri", "raster-opacity", +e.target.value)));
+
+// 3D terrain
+const t3 = document.getElementById("terrain3d"), ex = document.getElementById("exaggeration");
+function applyTerrain() {
+  document.getElementById("exVal").textContent = (+ex.value).toFixed(1);
+  whenReady(() => map.setTerrain(t3.checked ? { source: "dem-terrain", exaggeration: +ex.value } : null));
+}
+t3.addEventListener("change", () => { applyTerrain(); if (t3.checked && map.getPitch() < 20) map.easeTo({ pitch: 60, bearing: -20, duration: 1200 }); if (!t3.checked) map.easeTo({ pitch: 0, bearing: 0 }); });
+ex.addEventListener("input", applyTerrain);
+
+// presets
+const featureBoxes = () => document.querySelectorAll("#features input[data-group]");
+document.getElementById("bare").onclick = () => featureBoxes().forEach(cb => { cb.checked = false; setGroup(cb.dataset.group, false); });
+document.getElementById("all").onclick = () => featureBoxes().forEach(cb => { const on = cb.dataset.group !== "buildings3d"; cb.checked = on; setGroup(cb.dataset.group, on); });
+
+document.getElementById("collapse").onclick = () => {
+  const p = document.getElementById("panel"); p.classList.toggle("min");
+  document.getElementById("collapse").textContent = p.classList.contains("min") ? "+" : "–";
+};
+
+// search: Esri World Geocoder, Photon (OpenStreetMap) as fallback
+document.getElementById("searchForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = document.getElementById("q").value.trim(), msg = document.getElementById("searchMsg");
+  if (!q) return;
+  msg.textContent = "Searching…";
+  try {
+    const r = await fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=1&singleLine=" + encodeURIComponent(q)).then(r => r.json());
+    const c = r.candidates && r.candidates[0];
+    if (c) {
+      const x = c.extent;
+      if (x) map.fitBounds([[x.xmin, x.ymin], [x.xmax, x.ymax]], { maxZoom: 15, duration: 2500 });
+      else map.flyTo({ center: [c.location.x, c.location.y], zoom: 14, duration: 2500 });
+      msg.textContent = lastPlace = c.address; return;
+    }
+    throw new Error("none");
+  } catch {
+    try {
+      const p = await fetch("https://photon.komoot.io/api/?limit=1&q=" + encodeURIComponent(q)).then(r => r.json());
+      const f = p.features && p.features[0];
+      if (!f) { msg.textContent = "No place found."; return; }
+      if (f.properties.extent) { const [w, n, ea, s] = f.properties.extent; map.fitBounds([[w, s], [ea, n]], { maxZoom: 15, duration: 2500 }); }
+      else map.flyTo({ center: f.geometry.coordinates, zoom: 14, duration: 2500 });
+      msg.textContent = lastPlace = [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).join(", ");
+    } catch { msg.textContent = "Search unavailable (check internet connection)."; }
+  }
+});
+
+// ---- Save image: map + footer with scale bar, north arrow and credits ----
+let lastPlace = "";
+document.getElementById("saveBtn").addEventListener("click", () => whenReady(async () => {
+  const btn = document.getElementById("saveBtn"), msg = document.getElementById("saveMsg");
+  const k = +document.getElementById("saveScale").value, oldPR = map.getPixelRatio();
+  btn.disabled = true; msg.textContent = "Rendering image…";
+  try {
+    const pr = Math.min(4, (window.devicePixelRatio || 1) * k);
+    if (pr !== oldPR) map.setPixelRatio(pr);
+    await new Promise(r => { map.once("idle", r); map.triggerRepaint(); setTimeout(r, 20000); });
+    const mc = map.getCanvas(), W = mc.width, H = mc.height, u = W / mc.clientWidth;   // u = image px per screen px
+    const foot = Math.round(74 * u), out = document.createElement("canvas");
+    out.width = W; out.height = H + foot;
+    const g = out.getContext("2d");
+    g.drawImage(mc, 0, 0);
+    g.fillStyle = "#fff"; g.fillRect(0, H, W, foot);
+    g.fillStyle = "#1f2328"; g.fillRect(0, H, W, Math.max(1, u));
+    const c = map.getCenter(), z = map.getZoom(), date = new Date();
+    const font = (wt, px) => `${wt} ${px * u}px "Segoe UI", Arial, sans-serif`;
+    g.textBaseline = "alphabetic";
+    g.font = font(600, 17); g.fillText(lastPlace || "Terrain Explorer", 16 * u, H + 28 * u);
+    g.font = font(400, 11.5); g.fillStyle = "#555";
+    const ll = `${Math.abs(c.lat).toFixed(4)}°${c.lat < 0 ? "S" : "N"}, ${Math.abs(c.lng).toFixed(4)}°${c.lng < 0 ? "W" : "E"}`;
+    const layersOn = [...document.querySelectorAll("input[data-group]:checked, #terrain3d:checked")].map(i => i.closest("label").textContent.trim());
+    g.fillText(`${ll} · ${date.toLocaleDateString()} · ${layersOn.slice(0, 6).join(", ")}${layersOn.length > 6 ? "…" : ""}`, 16 * u, H + 47 * u);
+    g.font = font(400, 9.5); g.fillStyle = "#777";
+    const credit = [...document.querySelectorAll(".maplibregl-ctrl-attrib-inner")].map(e => e.textContent).join(" ").replace(/\s+/g, " ").trim();
+    g.fillText(credit.length > 190 ? credit.slice(0, 187) + "…" : credit, 16 * u, H + 64 * u);
+    // scale bar (true at the centre of the view; tilted 3D views are not to scale)
+    const mpp = 40075016.686 * Math.cos(c.lat * Math.PI / 180) / (512 * 2 ** z);   // metres per screen px
+    const nice = [1, 2, 5].flatMap(m => [1, 10, 100, 1000, 10000, 100000].map(e => m * e)).sort((a, b) => a - b);
+    const metres = nice.filter(v => v / mpp <= 160).pop() || 1, bw = metres / mpp * u;
+    const sx = W - bw - 90 * u, sy = H + 30 * u;
+    g.fillStyle = "#1f2328"; g.fillRect(sx, sy, bw / 2, 6 * u); g.strokeStyle = "#1f2328"; g.lineWidth = u; g.strokeRect(sx, sy, bw, 6 * u);
+    g.font = font(400, 10.5); g.textAlign = "center";
+    g.fillText("0", sx, sy + 20 * u); g.fillText(metres >= 1000 ? metres / 1000 + " km" : metres + " m", sx + bw, sy + 20 * u);
+    if (map.getPitch() > 5) { g.fillStyle = "#999"; g.fillText("3D view – not to scale", sx + bw / 2, sy - 6 * u); }
+    // north arrow, turned with the map
+    g.save(); g.translate(W - 40 * u, H + 36 * u); g.rotate(-map.getBearing() * Math.PI / 180);
+    g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(8 * u, 10 * u); g.lineTo(0, 5 * u); g.closePath(); g.fillStyle = "#1f2328"; g.fill();
+    g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(-8 * u, 10 * u); g.lineTo(0, 5 * u); g.closePath(); g.fillStyle = "#fff"; g.fill(); g.stroke();
+    g.font = font(700, 11); g.fillStyle = "#1f2328"; g.fillText("N", 0, -24 * u); g.restore(); g.textAlign = "left";
+    const blob = await new Promise(r => out.toBlob(r, "image/png"));
+    const name = `${(lastPlace.split(",")[0] || "terrain").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "terrain"}-${date.toISOString().slice(0, 10)}.png`;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    msg.textContent = `Saved ${name} (${out.width} × ${out.height} px) to your Downloads.`;
+  } catch (err) {
+    msg.textContent = "Couldn't save: " + err.message;
+  } finally {
+    if (map.getPixelRatio() !== oldPR) map.setPixelRatio(oldPR);
+    btn.disabled = false;
+  }
+}));
+
+// elevation under cursor, read from the same terrain tiles (zoom 13 ≈ 15 m pixels)
+const tileCache = new Map(), Z = 13, readout = document.getElementById("readout");
+function tileData(x, y) {
+  const key = x + "/" + y;
+  if (!tileCache.has(key)) {
+    tileCache.set(key, fetch(TERRARIUM.replace("{z}", Z).replace("{x}", x).replace("{y}", y))
+      .then(r => r.blob()).then(createImageBitmap).then(img => {
+        const c = new OffscreenCanvas(256, 256), g = c.getContext("2d"); g.drawImage(img, 0, 0);
+        return g.getImageData(0, 0, 256, 256).data;
+      }).catch(() => null));
+    if (tileCache.size > 60) tileCache.delete(tileCache.keys().next().value);
+  }
+  return tileCache.get(key);
+}
+let pending = 0;
+map.on("mousemove", async e => {
+  const id = ++pending, { lng, lat } = e.lngLat, n = 2 ** Z;
+  const fx = (lng + 180) / 360 * n, r = lat * Math.PI / 180;
+  const fy = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
+  const tx = Math.floor(fx), ty = Math.floor(fy), px = Math.floor((fx - tx) * 256), py = Math.floor((fy - ty) * 256);
+  const d = await tileData(tx, ty);
+  if (id !== pending) return;
+  const ll = `${Math.abs(lat).toFixed(5)}°${lat < 0 ? "S" : "N"}, ${Math.abs(lng).toFixed(5)}°${lng < 0 ? "W" : "E"}`;
+  if (!d) { readout.innerHTML = ll; return; }
+  const i = (py * 256 + px) * 4, h = d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768;
+  readout.innerHTML = `Elevation <b>${Math.round(h)} m</b> · ${ll}`;
+});
+</script>
+<script>
+// installable app (Windows, macOS, Linux, ChromeOS, Android)
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+let deferredInstall = null; const ib = document.getElementById("installBtn");
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; ib.style.display = ""; });
+ib.addEventListener("click", async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; ib.style.display = "none"; });
+window.addEventListener("appinstalled", () => { ib.style.display = "none"; });
+</script>
+</body>
+</html>
