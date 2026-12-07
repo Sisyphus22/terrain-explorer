@@ -1,5 +1,5 @@
 // Caches the app itself so it opens fast; map data always comes live from the internet.
-const CACHE = "terrain-explorer-v1";
+const CACHE = "terrain-explorer-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css",
   "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js",

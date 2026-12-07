@@ -53,6 +53,7 @@
              box-shadow:0 1px 8px rgba(0,0,0,.15); font-size:12px; z-index:2; font-variant-numeric:tabular-nums; }
   #readout b { font-size:14px; }
   .maplibregl-ctrl-attrib { font-size:10.5px; }
+  @media (max-width:600px) { #panel { width:calc(100% - 70px); max-height:calc(100% - 90px); } #readout { display:none; } .maplibregl-ctrl-attrib { font-size:9px; } }
 </style>
 </head>
 <body>
@@ -354,6 +355,7 @@ const featureBoxes = () => document.querySelectorAll("#features input[data-group
 document.getElementById("bare").onclick = () => featureBoxes().forEach(cb => { cb.checked = false; setGroup(cb.dataset.group, false); });
 document.getElementById("all").onclick = () => featureBoxes().forEach(cb => { const on = cb.dataset.group !== "buildings3d"; cb.checked = on; setGroup(cb.dataset.group, on); });
 
+if (window.innerWidth < 600) { document.getElementById("panel").classList.add("min"); document.getElementById("collapse").textContent = "+"; }
 document.getElementById("collapse").onclick = () => {
   const p = document.getElementById("panel"); p.classList.toggle("min");
   document.getElementById("collapse").textContent = p.classList.contains("min") ? "+" : "–";
