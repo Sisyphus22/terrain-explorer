@@ -329,20 +329,20 @@ const GROUPS = [
   ["Insects", ["Insecta"]], ["Spiders & scorpions", ["Arachnida"]], ["Plants", ["Plantae"]],
 ];
 const DANGER = [
-  { label: "Venomous snakes (cobras, mambas, taipans, brown & black snakes, coral snakes)", names: ["Elapidae"], kind: "animal" },
-  { label: "Vipers and pit vipers (venomous snakes)", names: ["Viperidae"], kind: "animal" },
+  { label: "Venomous snakes", names: ["Elapidae"], kind: "animal" },
+  { label: "Vipers (venomous snakes)", names: ["Viperidae"], kind: "animal" },
   { label: "Burrowing asps (venomous snakes)", names: ["Atractaspididae"], kind: "animal" },
-  { label: "Crocodiles and alligators", names: ["Crocodylidae", "Alligatoridae"], kind: "animal" },
+  { label: "Crocodilians", names: ["Crocodylidae", "Alligatoridae"], kind: "animal" },
   { label: "Venomous lizards", names: ["Helodermatidae"], kind: "animal" },
-  { label: "Big cats (lions, tigers, leopards, jaguars, pumas)", names: ["Panthera leo", "Panthera tigris", "Panthera pardus", "Panthera onca", "Puma"], kind: "animal" },
-  { label: "Spotted hyenas", names: ["Crocuta crocuta"], kind: "animal" },
+  { label: "Big cats", names: ["Panthera leo", "Panthera tigris", "Panthera pardus", "Panthera onca", "Puma"], kind: "animal" },
+  { label: "Hyenas", names: ["Crocuta crocuta"], kind: "animal" },
   { label: "Bears", names: ["Ursidae"], kind: "animal" },
-  { label: "Large dangerous mammals (elephants, hippos, rhinos, buffalo)", names: ["Elephantidae", "Hippopotamidae", "Rhinocerotidae", "Syncerus"], kind: "animal" },
+  { label: "Large dangerous mammals", names: ["Elephantidae", "Hippopotamidae", "Rhinocerotidae", "Syncerus"], kind: "animal" },
   { label: "Funnel-web spiders (highly venomous)", names: ["Atracidae"], kind: "animal" },
-  { label: "Widow spiders (redback, black widow)", names: ["Latrodectus"], kind: "animal" },
-  { label: "Recluse spiders", names: ["Loxosceles"], kind: "animal" },
-  { label: "Wandering spiders", names: ["Phoneutria"], kind: "animal" },
-  { label: "Dangerous scorpions (Buthidae)", names: ["Buthidae"], kind: "animal" },
+  { label: "Widow spiders (venomous)", names: ["Latrodectus"], kind: "animal" },
+  { label: "Recluse spiders (venomous)", names: ["Loxosceles"], kind: "animal" },
+  { label: "Wandering spiders (venomous)", names: ["Phoneutria"], kind: "animal" },
+  { label: "Buthid scorpions (some species dangerous)", names: ["Buthidae"], kind: "animal" },
   { label: "Box jellyfish", names: ["Cubozoa"], kind: "animal" },
   { label: "Great white sharks", names: ["Carcharodon carcharias"], kind: "animal" },
   { label: "Stonefish", names: ["Synanceia"], kind: "animal" },
@@ -354,8 +354,8 @@ const DANGER = [
   { label: "Aedes mosquitoes (can carry dengue, Zika, chikungunya)", names: ["Aedes"], kind: "disease" },
   { label: "Tsetse flies (can carry sleeping sickness)", names: ["Glossinidae"], kind: "disease" },
   { label: "Termites (damage timber buildings)", names: ["Termitidae", "Rhinotermitidae", "Kalotermitidae"], kind: "building" },
-  { label: "Poison ivy, oak and sumac (skin rash)", names: ["Toxicodendron"], kind: "plant" },
-  { label: "Stinging trees (e.g. gympie-gympie)", names: ["Dendrocnide"], kind: "plant" },
+  { label: "Poison ivy group, Toxicodendron (skin rash)", names: ["Toxicodendron"], kind: "plant" },
+  { label: "Stinging trees, Dendrocnide (painful sting)", names: ["Dendrocnide"], kind: "plant" },
   { label: "Manchineel tree (toxic sap and fruit)", names: ["Hippomane"], kind: "plant" },
 ];
 function tally(results) {
@@ -384,7 +384,8 @@ async function getLife(lat, lng) {
   const dangers = DANGER.map(d => {
     const recs = dangerRes.flat().filter(x => d.names.some(n => [x.species, x.genus, x.family, x.order, x.class].includes(n) || (n === "Puma" && x.genus === "Puma")));
     const sp = tally(recs);
-    return recs.length ? { label: d.label, kind: d.kind, n: recs.length, examples: sp.slice(0, 3).map(s => s.common ? `${s.common} (${s.sci})` : s.sci) } : null;
+    return recs.length ? { label: d.label, kind: d.kind, n: recs.length, examples: sp.slice(0, 3).map(s => s.common ? `${s.common} (${s.sci})` : s.sci),
+             short: sp.slice(0, 3).map(s => s.common && s.common.includes(" ") ? s.common : s.common ? `${s.common} (${s.sci})` : s.sci) } : null;
   }).filter(Boolean);
   const threatened = threatRes.filter(s => ["CR", "EN", "VU"].includes(s.iucn)).slice(0, 10)
     .map(s => ({ name: s.common ? `${s.common} (${s.sci})` : s.sci, cat: s.iucn, kingdomPlant: false }));
@@ -573,11 +574,11 @@ function rules(f) {
     if (l.records >= 5000) add("S", `Rich, well-recorded nature: ${fmtInt(l.records)} plant and animal sightings within ~10 km`, "Wildlife (GBIF)");
     else if (l.records < 300) add("W", `Wildlife here is poorly surveyed (only ${fmtInt(l.records)} records within ~10 km): commission a local ecology survey`, "Wildlife (GBIF)");
     for (const d of l.dangers) {
-      const eg = d.examples.length ? `, e.g. ${d.examples.slice(0, 2).join(", ")}` : "";
+      const ex = d.short || d.examples, eg = ex.length ? `, e.g. ${ex.slice(0, 3).join(", ")}` : "";
       if (d.kind === "building") add("T", `Termites recorded nearby${eg}: use termite barriers and resistant materials`, "Wildlife (GBIF)");
       else if (d.kind === "disease") add("T", `${d.label} recorded nearby: screen windows and remove standing water`, "Wildlife (GBIF)");
       else if (d.kind === "plant") add("T", `${d.label} recorded nearby${eg}`, "Plants (GBIF)");
-      else add("T", `Dangerous wildlife nearby: ${d.label}${eg}`, "Wildlife (GBIF)");
+      else add("T", `${d.label} recorded nearby${eg}`, "Wildlife (GBIF)");
     }
     if (!l.dangers.some(d => d.kind === "animal") && l.records >= 300)
       add("S", `None of the main dangerous animal groups appear in local records (that doesn't prove they're absent)`, "Wildlife (GBIF)");
