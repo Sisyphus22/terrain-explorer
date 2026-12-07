@@ -343,16 +343,16 @@ const DANGER = [
   { label: "Recluse spiders (venomous)", names: ["Loxosceles"], kind: "animal" },
   { label: "Wandering spiders (venomous)", names: ["Phoneutria"], kind: "animal" },
   { label: "Buthid scorpions (some species dangerous)", names: ["Buthidae"], kind: "animal" },
-  { label: "Box jellyfish", names: ["Cubozoa"], kind: "animal" },
-  { label: "Great white sharks", names: ["Carcharodon carcharias"], kind: "animal" },
-  { label: "Stonefish", names: ["Synanceia"], kind: "animal" },
+  { label: "Box jellyfish", names: ["Cubozoa"], kind: "marine" },
+  { label: "Great white sharks", names: ["Carcharodon carcharias"], kind: "marine" },
+  { label: "Stonefish", names: ["Synanceia"], kind: "marine" },
   { label: "Poison dart frogs (toxic to touch)", names: ["Dendrobatidae"], kind: "animal" },
   { label: "Cane toads (toxic to pets, invasive)", names: ["Rhinella marina"], kind: "animal" },
   { label: "Red imported fire ants", names: ["Solenopsis invicta"], kind: "animal" },
-  { label: "Ticks (can carry disease)", names: ["Ixodidae"], kind: "disease" },
-  { label: "Anopheles mosquitoes (can carry malaria)", names: ["Anopheles"], kind: "disease" },
-  { label: "Aedes mosquitoes (can carry dengue, Zika, chikungunya)", names: ["Aedes"], kind: "disease" },
-  { label: "Tsetse flies (can carry sleeping sickness)", names: ["Glossinidae"], kind: "disease" },
+  { label: "Ticks (can carry disease)", names: ["Ixodidae"], kind: "disease", advice: "keep grass short near the house and check for ticks after walks" },
+  { label: "Anopheles mosquitoes (can carry malaria)", names: ["Anopheles"], kind: "disease", advice: "screen windows and remove standing water" },
+  { label: "Aedes mosquitoes (can carry dengue, Zika, chikungunya)", names: ["Aedes"], kind: "disease", advice: "screen windows and remove standing water" },
+  { label: "Tsetse flies (can carry sleeping sickness)", names: ["Glossinidae"], kind: "disease", advice: "screen windows and use insect repellent" },
   { label: "Termites (damage timber buildings)", names: ["Termitidae", "Rhinotermitidae", "Kalotermitidae"], kind: "building" },
   { label: "Poison ivy group, Toxicodendron (skin rash)", names: ["Toxicodendron"], kind: "plant" },
   { label: "Stinging trees, Dendrocnide (painful sting)", names: ["Dendrocnide"], kind: "plant" },
@@ -384,7 +384,7 @@ async function getLife(lat, lng) {
   const dangers = DANGER.map(d => {
     const recs = dangerRes.flat().filter(x => d.names.some(n => [x.species, x.genus, x.family, x.order, x.class].includes(n) || (n === "Puma" && x.genus === "Puma")));
     const sp = tally(recs);
-    return recs.length ? { label: d.label, kind: d.kind, n: recs.length, examples: sp.slice(0, 3).map(s => s.common ? `${s.common} (${s.sci})` : s.sci),
+    return recs.length ? { label: d.label, kind: d.kind, advice: d.advice, n: recs.length, examples: sp.slice(0, 3).map(s => s.common ? `${s.common} (${s.sci})` : s.sci),
              short: sp.slice(0, 3).map(s => s.common && s.common.includes(" ") ? s.common : s.common ? `${s.common} (${s.sci})` : s.sci) } : null;
   }).filter(Boolean);
   const threatened = threatRes.filter(s => ["CR", "EN", "VU"].includes(s.iucn)).slice(0, 10)
@@ -576,7 +576,8 @@ function rules(f) {
     for (const d of l.dangers) {
       const ex = d.short || d.examples, eg = ex.length ? `, e.g. ${ex.slice(0, 3).join(", ")}` : "";
       if (d.kind === "building") add("T", `Termites recorded nearby${eg}: use termite barriers and resistant materials`, "Wildlife (GBIF)");
-      else if (d.kind === "disease") add("T", `${d.label} recorded nearby: screen windows and remove standing water`, "Wildlife (GBIF)");
+      else if (d.kind === "disease") add("T", `${d.label} recorded nearby: ${d.advice || DANGER.find(x => x.label === d.label)?.advice || "take precautions"}`, "Wildlife (GBIF)");
+      else if (d.kind === "marine") add("T", `${d.label} recorded in nearby sea waters${eg}: a risk for swimming, not for the house itself`, "Wildlife (GBIF)");
       else if (d.kind === "plant") add("T", `${d.label} recorded nearby${eg}`, "Plants (GBIF)");
       else add("T", `${d.label} recorded nearby${eg}`, "Wildlife (GBIF)");
     }

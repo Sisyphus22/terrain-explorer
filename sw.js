@@ -1,6 +1,6 @@
 // Caches the app itself so it opens fast; map data always comes live from the internet.
-const CACHE = "terrain-explorer-v3";
-const SHELL = ["./", "index.html", "swot.js","manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
+const CACHE = "terrain-explorer-v4";
+const SHELL = ["./", "index.html", "swot.js?v=4", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css",
   "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js",
   "https://unpkg.com/maplibre-contour@0.2.0/dist/index.min.js"];
@@ -13,8 +13,8 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   const isShell = url.origin === location.origin || url.hostname === "unpkg.com";
   if (e.request.method !== "GET" || !isShell) return;          // tiles, search etc. go straight to the network
-  // network first (so updates show up), cached copy if offline
-  e.respondWith(fetch(e.request).then(r => {
+  // network first, asking the server to confirm freshness (so updates show up at once), cached copy if offline
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
     const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
   }).catch(() => caches.match(e.request)));
 });
