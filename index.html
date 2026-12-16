@@ -123,10 +123,13 @@
   #layersPanel header h1 { font-size:15px; margin:0; flex:1; }
   #lyClose { border:0; background:none; font-size:22px; line-height:1; cursor:pointer; color:var(--muted); }
   .ly-body { padding:10px 12px 12px; }
-  #lyTools { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
-  #lyTools button { padding:6px 4px; border:1px solid #d5d2cc; background:#fff; border-radius:7px; cursor:pointer; font:inherit; font-size:12px; }
+  #lyTools { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+  #lyTools button { padding:6px 2px; border:1px solid #d5d2cc; background:#fff; border-radius:7px; cursor:pointer; font:inherit; font-size:11px; white-space:nowrap; overflow:hidden; }
   #lyTools button.on { background:#fff6d6; outline:3px solid #f2b705; outline-offset:1px; }
   #lyHint { margin:6px 0 4px; }
+  .ly-h.pt { width:12px; height:12px; background:#fff; border:2px solid #1f6fb5; border-radius:2px; cursor:move; box-shadow:0 1px 3px rgba(0,0,0,.35); }
+  .ly-h.mid { width:9px; height:9px; background:rgba(31,111,181,.55); border:1.5px solid #fff; border-radius:50%; cursor:copy; }
+  .ly-h.mv { width:22px; height:22px; background:#1f6fb5; color:#fff; border:2px solid #fff; border-radius:50%; cursor:move; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 1px 4px rgba(0,0,0,.4); }
   .ly-add { display:flex; gap:6px; margin:6px 0; }
   .ly-add select { flex:1; padding:5px; border:1px solid #d5d2cc; border-radius:7px; font:inherit; background:#fff; }
   #lyList { border-top:1px solid var(--line); }
@@ -298,6 +301,7 @@
       <button data-t="free" title="Freehand: draw like a pen">✎ Freehand</button>
       <button data-t="arrow" title="Arrow: wind, sun, people moving">➝ Arrow</button>
       <button data-t="text" title="Text label">T Text</button>
+      <button data-t="edit" title="Edit: drag the corners of a drawing to tweak it">✥ Edit</button>
       <button data-t="erase" title="Eraser: click a drawing on the selected layer">⌫ Eraser</button>
     </div>
     <div id="lyHint" class="hint"></div>
@@ -699,7 +703,7 @@ map.on("mousemove", async e => {
 </script>
 <script src="swot.js?v=9"></script>
 <script src="sections.js?v=9"></script>
-<script src="layers.js?v=9"></script>
+<script src="layers.js?v=10"></script>
 <script>
 // installable app (Windows, macOS, Linux, ChromeOS, Android)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");

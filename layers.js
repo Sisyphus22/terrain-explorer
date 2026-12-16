@@ -141,12 +141,13 @@ const TOOLS = {
   arrow: "Click along the path, double-click (or Enter) to finish with an arrowhead.",
   text: "Click where the label goes, then type it.",
   erase: "Click a drawing on the selected layer to delete it.",
+  edit: "Click a drawing on the selected layer, then drag its corners to fit the site. Drag a small dot to add a corner, double-click a corner to remove it, drag ✥ to move it all.",
 };
 function hint(t) { $("lyHint").textContent = t; }
 function setTool(t) {
   if (t && window.sectionDisarm) window.sectionDisarm();
   if (t && window.swotDisarm) window.swotDisarm();
-  tool = tool === t ? null : t; pts = []; temp();
+  tool = tool === t ? null : t; pts = []; temp(); editOff();
   document.querySelectorAll("#lyTools button").forEach(b => b.classList.toggle("on", b.dataset.t === tool));
   map.getCanvasContainer().classList.toggle("arming", !!tool);
   if (tool) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
@@ -172,10 +173,17 @@ const ll = e => [+e.lngLat.lng.toFixed(7), +e.lngLat.lat.toFixed(7)];
 map.on("click", e => {
   if (!tool || e.originalEvent.target.closest?.(".maplibregl-popup,.sec-grip")) return;
   if (tool === "text") { if (!target()) return; const t = prompt("Label text:"); if (t && t.trim()) addFeature({ type: "text", c: [ll(e)], text: t.trim() }); return; }
+  if (tool === "edit") {
+    if (e.originalEvent.target.closest?.(".ly-h")) return;
+    const l = target(); if (!l) return;
+    const p = e.point, hit = map.queryRenderedFeatures([[p.x - 6, p.y - 6], [p.x + 6, p.y + 6]], { layers: ids(l).filter(id => map.getLayer(id)) });
+    if (hit.length) editOn(l, hit[0].properties.fid); else { editOff(); hint(`Click a drawing of “${l.name}” to tweak it. Only the selected layer can be edited.`); }
+    return;
+  }
   if (tool === "erase") {
     const l = target(); if (!l) return;
     const p = e.point, hit = map.queryRenderedFeatures([[p.x - 6, p.y - 6], [p.x + 6, p.y + 6]], { layers: ids(l).filter(id => map.getLayer(id)) });
-    if (hit.length) { l.features.splice(hit[0].properties.fid, 1); save(); sync(); renderPanel(); }
+    if (hit.length) { editOff(); l.features.splice(hit[0].properties.fid, 1); save(); sync(); renderPanel(); }
     else hint(`Nothing of “${l.name}” there. Only the selected layer can be erased.`);
     return;
   }
@@ -213,13 +221,59 @@ map.on("mouseup", endFree); document.addEventListener("mouseup", endFree);
 document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
   if (typing) return;
-  if (e.key === "Escape" && tool) { pts.length ? (pts = [], temp()) : setTool(tool); }
+  if (e.key === "Escape" && editing) { editOff(); toolHint(); }
+  else if (e.key === "Escape" && tool) { pts.length ? (pts = [], temp()) : setTool(tool); }
   else if (e.key === "Enter" && pts.length) finish();
   else if (e.key === "Backspace" && pts.length) { e.preventDefault(); pts.pop(); temp(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !pts.length && undo.length) {
-    e.preventDefault(); const l = L(undo.pop()); if (l && l.features.length) { l.features.pop(); save(); sync(); renderPanel(); }
+    e.preventDefault(); editOff(); const l = L(undo.pop()); if (l && l.features.length) { l.features.pop(); save(); sync(); renderPanel(); }
   }
 });
+
+// ---- edit points: drag corners, add corners from the midpoints, double-click to remove, move the whole drawing ----
+let handles = [], editing = null;
+function editOff() { handles.forEach(h => h.remove()); handles = []; editing = null; }
+function handle(cls, ll, title) {
+  const el = document.createElement("div"); el.className = "ly-h " + cls; el.title = title;
+  const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(ll).addTo(map); handles.push(m); return m;
+}
+function editOn(l, fid) {
+  editOff(); const f = l.features[fid]; if (!f) return;
+  editing = { l, fid };
+  const redraw = () => whenReady(() => map.getSource("dl-" + l.id).setData(layerGeo(l)));
+  const done = () => { save(); renderPanel(); editOn(l, fid); };
+  const closed = f.type === "shape", c = f.c;
+  if (f.kind !== "free") {
+    c.forEach((p, i) => {
+      const m = handle("pt", p, "Drag to move this corner · double-click to remove it");
+      m.on("drag", () => { const q = m.getLngLat(); c[i] = [+q.lng.toFixed(7), +q.lat.toFixed(7)]; redraw(); });
+      m.on("dragend", done);
+      m.getElement().addEventListener("dblclick", ev => { ev.stopPropagation();
+        if (c.length > (closed ? 3 : 2) && f.type !== "text") { c.splice(i, 1); redraw(); done(); } else hint("That's the fewest corners it can have."); });
+    });
+    if (f.type !== "text") {
+      const n = closed ? c.length : c.length - 1;
+      for (let i = 0; i < n; i++) {
+        const a = c[i], b = c[(i + 1) % c.length], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const m = handle("mid", mid, "Drag to add a corner here");
+        let added = false;
+        m.on("dragstart", () => { c.splice(i + 1, 0, mid); added = true; });
+        m.on("drag", () => { if (!added) return; const q = m.getLngLat(); c[i + 1] = [+q.lng.toFixed(7), +q.lat.toFixed(7)]; redraw(); });
+        m.on("dragend", done);
+      }
+    }
+  }
+  if (f.type !== "text" || f.kind === "free") {
+    const cx = c.reduce((s, p) => s + p[0], 0) / c.length, cy = c.reduce((s, p) => s + p[1], 0) / c.length;
+    const m = handle("mv", [cx, cy], "Drag to move the whole drawing"); m.getElement().textContent = "✥";
+    let start = null, orig = null;
+    m.on("dragstart", () => { start = m.getLngLat(); orig = c.map(p => [...p]); });
+    m.on("drag", () => { const q = m.getLngLat(), dx = q.lng - start.lng, dy = q.lat - start.lat;
+      orig.forEach((p, i) => { c[i] = [+(p[0] + dx).toFixed(7), +(p[1] + dy).toFixed(7)]; }); redraw(); });
+    m.on("dragend", done);
+  }
+  hint(f.kind === "free" ? "Freehand drawings can be moved with ✥ (redraw it to reshape). Esc to stop." : TOOLS.edit);
+}
 
 // ---- the Layers panel ----
 const panel = $("layersPanel");
@@ -257,7 +311,7 @@ $("lyList").addEventListener("click", e => {
   }
   else if (a === "color" || a === "name") { active = l.id; return; }
   else { active = l.id; }
-  save(); sync(); renderPanel(); toolHint();
+  editOff(); save(); sync(); renderPanel(); toolHint();
 });
 $("lyList").addEventListener("input", e => {
   const el = e.target, id = el.closest("[data-id]")?.dataset.id, l = L(id), a = el.dataset.a; if (!l) return;
