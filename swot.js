@@ -96,6 +96,7 @@ function editPin(id) {
 let mode = null;   // "S" | "W" | "O" | "T" | "auto"
 function arm(m) {
   mode = mode === m ? null : m;
+  if (mode && window.sectionDisarm) window.sectionDisarm();
   document.querySelectorAll(".cat").forEach(b => b.classList.toggle("on", b.dataset.cat === mode));
   $("autoBtn").classList.toggle("on", mode === "auto");
   map.getCanvasContainer().classList.toggle("arming", !!mode);
@@ -121,6 +122,8 @@ map.on("click", e => {
   else { const it = { id: newId(), cat: m, text: "", lng, lat }; swot.items.push(it); save(); refresh(); editPin(it.id); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && mode) arm(null); });
+window.swotDisarm = () => { if (mode) arm(null); };
+window.swotIsArmed = () => !!mode;
 document.querySelectorAll(".cat").forEach(b => b.addEventListener("click", () => arm(b.dataset.cat)));
 $("autoBtn").addEventListener("click", () => arm("auto"));
 $("swotOpen").addEventListener("click", openReport);
