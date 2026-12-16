@@ -42,6 +42,13 @@
   .row span.l { flex:1; }
   .slider { display:flex; align-items:center; gap:8px; padding:0 0 4px 23px; color:var(--muted); font-size:11px; }
   .slider input { flex:1; accent-color:var(--accent); }
+  .ccol { display:flex; align-items:center; gap:4px; padding:0 0 4px 23px; color:var(--muted); font-size:11px; flex-wrap:wrap; }
+  .ccol span { margin-right:2px; }
+  .ccol button { width:15px; height:15px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #c9c5bd; cursor:pointer; padding:0; }
+  .ccol button.on { box-shadow:0 0 0 2px var(--ink); }
+  .cpick { position:relative; width:17px; height:17px; border-radius:50%; border:1px dashed #a9a59d; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; color:var(--muted); overflow:hidden; }
+  .cpick.on { border:2px solid var(--ink); }
+  .cpick input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; border:0; padding:0; }
   .presets { display:flex; gap:6px; margin-top:10px; }
   .presets .btn { flex:1; font-size:12px; }
   .save { display:flex; gap:6px; margin-top:6px; }
@@ -167,6 +174,18 @@
     <label class="row"><input type="checkbox" id="terrain3d"><span class="sw" style="background:linear-gradient(135deg,#c9b79c,#6f8f5a)"></span><span class="l">3D terrain</span></label>
     <div class="slider">height ×<span id="exVal">1.5</span> <input type="range" id="exaggeration" min="1" max="4" step="0.1" value="1.5"></div>
     <label class="row"><input type="checkbox" data-group="contours"><span class="sw" style="background:repeating-linear-gradient(0deg,#fff 0 2px,#a07a55 2px 3px)"></span><span class="l">Contour lines</span></label>
+    <div class="ccol" id="contourColours" title="Contour colour">
+      <span>colour</span>
+      <button data-c="#9a7350" style="background:#9a7350" title="Earth brown"></button>
+      <button data-c="#3b3b3b" style="background:#3b3b3b" title="Ink black"></button>
+      <button data-c="#8a9099" style="background:#8a9099" title="Pencil grey"></button>
+      <button data-c="#c8462f" style="background:#c8462f" title="Terracotta red"></button>
+      <button data-c="#d98b1f" style="background:#d98b1f" title="Ochre orange"></button>
+      <button data-c="#4f8a3c" style="background:#4f8a3c" title="Leaf green"></button>
+      <button data-c="#2f78b7" style="background:#2f78b7" title="Water blue"></button>
+      <button data-c="#8a5bb5" style="background:#8a5bb5" title="Violet"></button>
+      <label class="cpick" title="Pick any colour"><input type="color" id="contourPick" value="#9a7350">＋</label>
+    </div>
 
     <h2>Section cut</h2>
     <button class="btn wide" id="secPlace" title="Click the terrain to drop a section sign of this length">✂ Place a section cut</button>
@@ -465,6 +484,22 @@ function applyTerrain() {
 }
 t3.addEventListener("change", () => { applyTerrain(); if (t3.checked && map.getPitch() < 20) map.easeTo({ pitch: 60, bearing: -20, duration: 1200 }); if (!t3.checked) map.easeTo({ pitch: 0, bearing: 0 }); });
 ex.addEventListener("input", applyTerrain);
+
+// contour colour: lines in the chosen colour, labels in a darker shade of it; remembered for next time
+const shade = (hex, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+function setContourColour(c, keep = true) {
+  if (!/^#[0-9a-f]{6}$/i.test(c)) return;
+  document.querySelectorAll("#contourColours button").forEach(b => b.classList.toggle("on", b.dataset.c.toLowerCase() === c.toLowerCase()));
+  document.querySelector(".cpick").classList.toggle("on", ![...document.querySelectorAll("#contourColours button")].some(b => b.classList.contains("on")));
+  document.getElementById("contourPick").value = c;
+  whenReady(() => { map.setPaintProperty("contours", "line-color", c); map.setPaintProperty("contour-labels", "text-color", shade(c, 0.78)); });
+  if (keep) try { localStorage.setItem("terrain-explorer-contour-colour", c); } catch {}
+  const cb = document.querySelector('input[data-group="contours"]');
+  if (keep && !cb.checked) { cb.checked = true; setGroup("contours", true); }    // picking a colour shows the contours
+}
+document.querySelectorAll("#contourColours button").forEach(b => b.addEventListener("click", () => setContourColour(b.dataset.c)));
+document.getElementById("contourPick").addEventListener("input", e => setContourColour(e.target.value));
+try { const c = localStorage.getItem("terrain-explorer-contour-colour"); setContourColour(c || "#9a7350", false); } catch { setContourColour("#9a7350", false); }
 
 // presets
 const featureBoxes = () => document.querySelectorAll("#features input[data-group]");

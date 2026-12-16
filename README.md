@@ -21,7 +21,7 @@ To uninstall: open the app → the **⋯** menu in its title bar → **Uninstall
 ## What it does
 
 - **Search** any place in the world.
-- **Terrain:** Esri relief shading (with strength slider), sharp relief computed from elevation data, **3D terrain** (right-drag or Ctrl+drag to tilt and rotate) with height exaggeration, and **contour lines** labelled in metres.
+- **Terrain:** Esri relief shading (with strength slider), sharp relief computed from elevation data, **3D terrain** (right-drag or Ctrl+drag to tilt and rotate) with height exaggeration, and **contour lines** labelled in metres, in any colour you like (eight ready-made colours or pick your own).
 - **Base maps:** plain paper, Esri satellite, Esri topo, NSW aerial imagery, NSW topographic map, NSW base map. The NSW layers only cover New South Wales, Australia.
 - **Layers on/off:** roads, road names, railways, buildings, 3D buildings, rivers & creeks, lakes & sea, water names, place names, peaks, parks & bushland, land use, points of interest, boundaries. **Bare earth** turns every feature off at once.
 - **Section cuts:** set a length (1 m to 1 km), click **✂ Place a section cut**, then click the terrain. A section sign drops there (a split-circle section head at one end, a return tick at the other, both pointing the way you look). Drag its ends to turn or stretch it, its middle to move it, or type a length and direction. Each cut opens its own drawing: the plan beyond the cut on top, projection lines dropping from every contour it crosses, and the ground profile below with grass, dotted earth, levels, spot heights, slopes and a scale. Change the height stretch, save it as a PNG or open it in its own window.
