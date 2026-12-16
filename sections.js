@@ -5,7 +5,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const KEY = "terrain-explorer-sections";
-const MIN_L = 1, MAX_L = 1000;
+const MIN_L = 1, MAX_L = 500000;            // 1 m to 500 km
 const LETTERS = [..."ABCDEFGHJKLMNPQRSTUVWXYZ"];
 
 // ---- local metric frame (good to a few cm over 1 km) ----
@@ -20,7 +20,7 @@ function geom(s) {
   const u = [dx / L, dy / L], left = [-u[1], u[0]], look = s.flip ? [-left[0], -left[1]] : left;
   return { ref, A, B, L, u, look, az: (Math.atan2(u[0], u[1]) * 180 / Math.PI + 360) % 360 };
 }
-const fmtLen = m => m >= 1000 ? (m / 1000).toFixed(m % 1000 ? 2 : 0) + " km" : (m < 10 ? +m.toFixed(2) : Math.round(m)) + " m";
+const fmtLen = m => m >= 1000 ? +(m / 1000).toFixed(m >= 100000 ? 0 : m >= 10000 ? 1 : 2) + " km" : (m < 10 ? +m.toFixed(2) : Math.round(m)) + " m";
 
 // ---- state ----
 let sections = [];
@@ -138,7 +138,7 @@ function setGeometry(s, L, az) {          // keep the centre, set length and dir
 function editSelected() {
   if (armed) { arm(true); return; }                  // while placing, the boxes set up the next cut
   const s = byId(selected); if (!s) return;
-  setGeometry(s, lenMetres(), ((+angIn.value || 0) % 360 + 360) % 360);
+  setGeometry(s, lenMetres(), ((angIn.value === "" ? 90 : +angIn.value) % 360 + 360) % 360);
   save(); redraw(); refreshWindow(s.id);
 }
 lenIn.addEventListener("change", () => { if (lenMetres() !== (+lenIn.value) * (unitIn.value === "km" ? 1000 : 1)) setLenBox(lenMetres()); editSelected(); });
@@ -185,7 +185,7 @@ function removeSection(id) {
 // placing and picking on the map
 map.on("click", e => {
   if (armed) {
-    const L = lenMetres(), c = [e.lngLat.lng, e.lngLat.lat], az = ((+angIn.value || 90) % 360 + 360) % 360;
+    const L = lenMetres(), c = [e.lngLat.lng, e.lngLat.lat], az = ((angIn.value === "" ? 90 : +angIn.value) % 360 + 360) % 360;
     const s = { id: "s" + Date.now().toString(36), label: nextLabel(), a: c, b: c, flip: false };
     const r = az * Math.PI / 180, u = [Math.sin(r), Math.cos(r)];
     s.a = fromXY([-u[0] * L / 2, -u[1] * L / 2], c); s.b = fromXY([u[0] * L / 2, u[1] * L / 2], c);
@@ -200,22 +200,22 @@ map.on("click", e => {
 });
 
 // ---- ground heights: AWS Terrain Tiles (terrarium) at zoom 15, read with bilinear smoothing ----
-const TZ = 15, tiles = new Map();
-function tile(x, y) {
-  const key = x + "/" + y;
+const tiles = new Map();
+function tile(z, x, y) {
+  const key = z + "/" + x + "/" + y;
   if (!tiles.has(key)) {
-    tiles.set(key, fetch(TERRARIUM.replace("{z}", TZ).replace("{x}", x).replace("{y}", y))
+    tiles.set(key, fetch(TERRARIUM.replace("{z}", z).replace("{x}", x).replace("{y}", y))
       .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(createImageBitmap).then(img => {
         const c = new OffscreenCanvas(256, 256), g = c.getContext("2d"); g.drawImage(img, 0, 0);
         const d = g.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
         for (let i = 0; i < 65536; i++) h[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
         return h;
       }).catch(() => null));
-    if (tiles.size > 80) tiles.delete(tiles.keys().next().value);
+    if (tiles.size > 160) tiles.delete(tiles.keys().next().value);
   }
   return tiles.get(key);
 }
-async function heights(pts) {
+async function heights(pts, TZ = 15) {
   const n = 2 ** TZ, px = pts.map(([lng, lat]) => {
     const r = lat * Math.PI / 180;
     return [(lng + 180) / 360 * n * 256 - 0.5, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n * 256 - 0.5];
@@ -223,7 +223,7 @@ async function heights(pts) {
   const need = new Set();
   px.forEach(([x, y]) => { for (const dx of [0, 1]) for (const dy of [0, 1]) need.add(Math.floor((Math.floor(x) + dx) / 256) + "/" + Math.floor((Math.floor(y) + dy) / 256)); });
   const got = {};
-  await Promise.all([...need].map(async k => { const [x, y] = k.split("/").map(Number); got[k] = await tile(x, y); }));
+  await Promise.all([...need].map(async k => { const [x, y] = k.split("/").map(Number); got[k] = await tile(TZ, x, y); }));
   const at = (X, Y) => { const t = got[Math.floor(X / 256) + "/" + Math.floor(Y / 256)]; return t ? t[(((Y % 256) + 256) % 256) * 256 + (((X % 256) + 256) % 256)] : NaN; };
   return px.map(([x, y]) => {
     const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
@@ -270,8 +270,9 @@ function planStrip(s, P, Q) {
 }
 
 // ---- the drawing ----
-const NICE = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500];
-const MAP_STEP = z => z >= 14 ? 5 : z >= 13 ? 10 : z >= 12 ? 20 : z >= 11 ? 25 : z >= 10 ? 50 : 100;  // matches the contour layer
+const NICE = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000];
+// matches the map's contour layer; below zoom 8 the map draws no contours
+const MAP_STEP = z => z >= 14 ? 5 : z >= 13 ? 10 : z >= 12 ? 20 : z >= 11 ? 25 : z >= 10 ? 50 : z >= 9 ? 100 : z >= 8 ? 200 : null;
 function stipple() {
   const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
   g.fillStyle = "#f6f4ee"; g.fillRect(0, 0, 64, 64); g.fillStyle = "rgba(60,55,48,.55)";
@@ -283,9 +284,12 @@ async function drawSection(s, exSetting) {
   const g = geom(s);
   // left end of the drawing = the end that puts the view direction "up" in the plan
   const [P, Q] = ends(s);
-  const N = 600, pts = [];
+  const N = g.L > 5000 ? 1200 : 600, pts = [];
+  // read heights at a zoom whose pixels are about half the sample spacing (zoom 15 for short cuts)
+  const pxM = z => 40075016.686 * Math.cos(g.ref[1] * Math.PI / 180) / (256 * 2 ** z);
+  let TZ = 15; while (TZ > 5 && pxM(TZ) < g.L / N / 2) TZ--;
   for (let i = 0; i <= N; i++) pts.push([P[0] + (Q[0] - P[0]) * i / N, P[1] + (Q[1] - P[1]) * i / N]);
-  const [hs, plan] = await Promise.all([heights(pts), planStrip(s, P, Q).catch(() => null)]);
+  const [hs, plan] = await Promise.all([heights(pts, TZ), planStrip(s, P, Q).catch(() => null)]);
   if (!hs.some(Number.isFinite)) throw new Error("no ground heights here (check the internet connection)");
   for (let i = 0; i <= N; i++) if (!Number.isFinite(hs[i])) hs[i] = hs[i - 1] ?? hs.find(Number.isFinite);
   const L = g.L, dist = i => L * i / N;
@@ -298,7 +302,7 @@ async function drawSection(s, exSetting) {
   const secTop = planTop + planH, skyH = 210, groundMaxRoom = 260, earth = 150, axisH = 46, FOOT = 120;
   const kh = PLOT_W / L;                                                   // px per metre along the cut
   let ex = exSetting;
-  if (!ex) { ex = 1; for (const e of [1, 2, 3, 5, 10, 20, 50, 100]) { if (relief * kh * e <= groundMaxRoom) ex = e; if (relief * kh * e >= groundMaxRoom * 0.35) break; } }
+  if (!ex) { ex = 1; for (const e of [2, 3, 5, 10, 20]) if (relief * kh * e <= groundMaxRoom * 0.8) ex = e; }   // as tall as fits, up to ×20
   const kv = kh * ex, room = Math.max(groundMaxRoom, Math.min(2400, relief * kv + 10));
   const H = secTop + skyH + room + earth + axisH + FOOT;
   const yHi = secTop + skyH + Math.max(0, (room - relief * kv) / 2) * 0.6;
@@ -342,8 +346,9 @@ async function drawSection(s, exSetting) {
   const crossings = step => { const r = []; for (let i = 1; i <= N; i++) { const a = hs[i - 1], b = hs[i];
       const ka = Math.floor(a / step), kb = Math.floor(b / step); if (ka === kb) continue;
       const lvl = (a < b ? kb : ka) * step, t = (lvl - a) / (b - a); r.push({ d: dist(i - 1 + t), lvl }); } return r; };
-  let step = MAP_STEP(Math.floor(zPlan)), cross = crossings(step), fromMap = true;
+  let step = MAP_STEP(Math.floor(zPlan)), cross = step ? crossings(step) : [], fromMap = !!step;
   if (cross.length < 3) { fromMap = false; step = NICE.find(v => relief / v <= 10) || 500; cross = crossings(step); }
+  while (cross.length > 70) { fromMap = false; step = NICE.find(v => v > step) || step * 2; cross = crossings(step); }   // keep it readable over mountains
 
   // projection lines from the cut down to the ground
   c.strokeStyle = "rgba(60,62,66,.42)"; c.lineWidth = 1.2;
@@ -373,7 +378,7 @@ async function drawSection(s, exSetting) {
   c.beginPath(); c.moveTo(rx, Y(hi) - 8); c.lineTo(rx, yDatum); c.stroke();
   let labStep = step; while ((labStep * kv) < 22) labStep = NICE.find(v => v > labStep) || labStep * 2;
   c.textAlign = "right"; c.textBaseline = "middle";
-  for (let v = Math.ceil((lo - earth / kv) / labStep) * labStep; v <= hi + 1e-9; v += labStep) {
+  for (let v = Math.max(Math.ceil((lo - earth / kv) / labStep), Math.floor(lo / labStep) - 1) * labStep; v <= hi + 1e-9; v += labStep) {
     const y = Y(v); if (y > yDatum || y < Y(hi) - 10) continue;
     c.beginPath(); c.moveTo(rx - 6, y); c.lineTo(rx, y); c.stroke();
     c.fillText((labStep < 1 ? v.toFixed(1) : Math.round(v)) + "", rx - 10, y);
@@ -392,7 +397,7 @@ async function drawSection(s, exSetting) {
   // distance along the cut
   const ay = yDatum + 18;
   c.strokeStyle = "#1f2328"; c.lineWidth = 1; c.beginPath(); c.moveTo(X(0), ay); c.lineTo(X(L), ay); c.stroke();
-  let dStep = NICE.concat([1000]).find(v => L / v <= 10) || 1000;
+  let dStep = NICE.find(v => L / v <= 10) || 100000;
   c.font = font(400, 13); c.fillStyle = "#555"; c.textAlign = "center"; c.textBaseline = "top";
   for (let d = 0; d <= L + 1e-9; d += dStep) { const x = X(d); c.beginPath(); c.moveTo(x, ay); c.lineTo(x, ay + 6); c.stroke(); c.fillText(fmtLen(d), x, ay + 9); }
   if ((L / dStep) % 1 > 0.25) { const x = X(L); c.beginPath(); c.moveTo(x, ay); c.lineTo(x, ay + 6); c.stroke(); }
@@ -400,19 +405,19 @@ async function drawSection(s, exSetting) {
   // footer: scale bar, figures and credits
   const fy = H - FOOT + 18;
   c.fillStyle = "#1f2328"; c.fillRect(0, fy - 18, OUT_W, 1.5);
-  const barM = NICE.concat([1000]).filter(v => v * kh <= 260).pop() || NICE[0], bw = barM * kh, bx = OUT_W - PLOT_X0 - bw;
+  const barM = NICE.filter(v => v * kh <= 260).pop() || NICE[0], bw = barM * kh, bx = OUT_W - PLOT_X0 - bw;
   c.fillRect(bx, fy + 10, bw / 2, 8); c.strokeStyle = "#1f2328"; c.strokeRect(bx, fy + 10, bw, 8);
   c.font = font(400, 13); c.textAlign = "center"; c.textBaseline = "top"; c.fillText("0", bx, fy + 24); c.fillText(fmtLen(barM), bx + bw, fy + 24);
   c.textAlign = "right"; c.fillText(ex === 1 ? "Horizontal and vertical at the same scale" : `Horizontal scale as shown · heights ×${ex}`, OUT_W - PLOT_X0, fy + 44);
   // grades: over at least 15 m (the data is about 30 m apart, so steeper bits are smoothed)
   const win = Math.max(1, Math.round(N * Math.min(1, 15 / L)));
   let steep = 0; for (let i = win; i <= N; i += 1) steep = Math.max(steep, Math.abs(hs[i] - hs[i - win]) / (L * win / N));
-  const avg = Math.abs(hs[N] - hs[0]) / L, pct = v => v < 0.001 ? "level" : `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}% (1 in ${Math.round(1 / v)})`;
+  const avg = Math.abs(hs[N] - hs[0]) / L, pct = v => v < 0.001 ? "level" : v >= 0.5 ? `${Math.round(v * 100)}% (about ${Math.round(Math.atan(v) * 180 / Math.PI)}°)` : `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}% (1 in ${Math.round(1 / v)})`;
   c.textAlign = "left"; c.font = font(600, 15); c.fillStyle = "#1f2328";
   c.fillText(`Lowest ${rl(lo)} · highest ${rl(hi)} · rise ${(hi - lo).toFixed(relief < 20 ? 1 : 0)} m · end to end ${pct(avg)} · steepest ${pct(steep)}`, PLOT_X0, fy + 6);
   c.font = font(400, 13); c.fillStyle = "#666";
   c.fillText(`Projection lines drop from every ${step} m contour the cut crosses${fromMap ? " (the same contours as the plan)" : ""}. Plan above shows the land beyond the cut, looking ${look}.`, PLOT_X0, fy + 32);
-  c.fillText("Ground from AWS Terrain Tiles (NASA SRTM, USGS, NGA and others), about 30 m detail: indicative, not survey accurate.", PLOT_X0, fy + 52);
+  c.fillText(`Ground from AWS Terrain Tiles (NASA SRTM, USGS, NGA and others), read about every ${fmtLen(Math.max(pxM(TZ), 30))}: indicative, not survey accurate.${L > 50000 ? " Earth's curve is not shown." : ""}`, PLOT_X0, fy + 52);
   const credit = [...document.querySelectorAll(".maplibregl-ctrl-attrib-inner")].map(e => e.textContent).join(" ").replace(/\s+/g, " ").trim();
   c.font = font(400, 11.5); c.fillStyle = "#888"; c.fillText((credit.length > 210 ? credit.slice(0, 207) + "…" : credit), PLOT_X0, fy + 74);
   return { canvas: out, ex };
