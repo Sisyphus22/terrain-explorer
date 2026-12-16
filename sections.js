@@ -283,7 +283,9 @@ function stipple() {
   return c;
 }
 async function drawSection(s, exSetting) {
-  const g = geom(s);
+  const g = geom(s), PS = window.pencilStyle, hand = !!(PS && PS.on()), sty = hand ? PS.name() : "clean", pencil = hand;
+  if (hand) await PS.ready();
+  const PAPERC = hand ? PS.PAPER : "#fbfaf6", PRGB = hand ? PS.RGB : "251,250,246";
   // left end of the drawing = the end that puts the view direction "up" in the plan
   const [P, Q] = ends(s);
   const N = g.L > 5000 ? 1200 : 600, pts = [];
@@ -312,8 +314,11 @@ async function drawSection(s, exSetting) {
 
   const out = document.createElement("canvas"); out.width = OUT_W; out.height = H;
   const c = out.getContext("2d");
-  c.fillStyle = "#fbfaf6"; c.fillRect(0, 0, OUT_W, H);
-  const font = (w, px, fam = '"Segoe UI", Arial, sans-serif') => `${w} ${px}px ${fam}`;
+  // with a hand style, lettering is kept aside and written on top after the hand-drawn treatment, so it stays crisp
+  const texts = [], fillText = c.fillText.bind(c);
+  if (hand) c.fillText = (t, x, y) => texts.push({ t, x, y, font: c.font, fill: c.fillStyle, align: c.textAlign, base: c.textBaseline, m: c.getTransform(), a: c.globalAlpha });
+  c.fillStyle = PAPERC; c.fillRect(0, 0, OUT_W, H);
+  const font = (w, px, fam = pencil ? PS.HAND : '"Segoe UI", Arial, sans-serif') => `${pencil ? 400 : w} ${pencil ? Math.round(px * 1.08) : px}px ${fam}`;
 
   // heading
   c.fillStyle = "#1f2328"; c.font = font(700, 34); c.textBaseline = "alphabetic";
@@ -333,12 +338,12 @@ async function drawSection(s, exSetting) {
   } else { c.fillStyle = "#eeece6"; c.fillRect(0, planTop, OUT_W, planH); }
   c.restore();
   // soften the plan edges into the paper
-  const fade = (x0, x1) => { const gr = c.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, "rgba(251,250,246,1)"); gr.addColorStop(1, "rgba(251,250,246,0)"); c.fillStyle = gr; c.fillRect(Math.min(x0, x1), planTop, Math.abs(x1 - x0), planH); };
+  const fade = (x0, x1) => { const gr = c.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, `rgba(${PRGB},1)`); gr.addColorStop(1, `rgba(${PRGB},0)`); c.fillStyle = gr; c.fillRect(Math.min(x0, x1), planTop, Math.abs(x1 - x0), planH); };
   fade(0, PLOT_X0 * 0.55); fade(OUT_W, OUT_W - PLOT_X0 * 0.55);
-  c.fillStyle = "#fbfaf6"; c.fillRect(0, cutY + 2, OUT_W, planTop + planH - cutY);
+  c.fillStyle = PAPERC; c.fillRect(0, cutY + 2, OUT_W, planTop + planH - cutY);
   c.strokeStyle = "rgba(31,35,40,.25)"; c.lineWidth = 1; c.strokeRect(0.5, planTop + 0.5, OUT_W - 1, planH - 1);
   // cut line with its section head and return tick
-  c.fillStyle = "rgba(251,250,246,.75)"; c.fillRect(X(0), cutY - 3, X(L) - X(0), 6);
+  c.fillStyle = `rgba(${PRGB},.75)`; c.fillRect(X(0), cutY - 3, X(L) - X(0), 6);
   c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(X(0), cutY); c.lineTo(X(L), cutY); c.stroke();
   drawHead(c, X(0), cutY, 22, s.label); drawTick(c, X(L) + 2.5, cutY, 34, 5);
   c.textAlign = "left"; c.textBaseline = "alphabetic";
@@ -353,7 +358,7 @@ async function drawSection(s, exSetting) {
   while (cross.length > 70) { fromMap = false; step = NICE.find(v => v > step) || step * 2; cross = crossings(step); }   // keep it readable over mountains
 
   // projection lines from the cut down to the ground
-  c.strokeStyle = "rgba(60,62,66,.42)"; c.lineWidth = 1.2;
+  c.strokeStyle = pencil ? "rgba(60,58,54,.32)" : "rgba(60,62,66,.42)"; c.lineWidth = pencil ? 0.9 : 1.2;
   for (const k of cross) { const x = X(k.d); c.beginPath(); c.moveTo(x, cutY + 16); c.lineTo(x, Y(k.lvl)); c.stroke();
     c.fillStyle = "rgba(60,62,66,.75)"; c.beginPath(); c.arc(x, cutY, 2.4, 0, 7); c.fill(); }
   c.strokeStyle = "rgba(31,35,40,.35)"; c.setLineDash([4, 4]);
@@ -363,16 +368,66 @@ async function drawSection(s, exSetting) {
   // ground: dotted earth, ground line and grass
   const ground = new Path2D(); ground.moveTo(X(0), Y(hs[0])); for (let i = 1; i <= N; i++) ground.lineTo(X(dist(i)), Y(hs[i]));
   const earthP = new Path2D(ground); earthP.lineTo(X(L), yDatum); earthP.lineTo(X(0), yDatum); earthP.closePath();
-  c.fillStyle = c.createPattern(stipple(), "repeat"); c.fill(earthP);
-  const fadeDown = c.createLinearGradient(0, yDatum - earth * 0.55, 0, yDatum); fadeDown.addColorStop(0, "rgba(251,250,246,0)"); fadeDown.addColorStop(1, "rgba(251,250,246,.9)");
-  c.fillStyle = fadeDown; c.fill(earthP);
-  c.save(); c.translate(0, -3.5); c.strokeStyle = "#8db36a"; c.lineWidth = 3; c.lineJoin = "round"; c.stroke(ground);
-  // grass tufts
-  c.strokeStyle = "rgba(118,160,82,.9)"; c.lineWidth = 1.3; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let x = X(0) + 3; x < X(L); x += 5 + rnd() * 6) { const d = (x - PLOT_X0) / kh, i = Math.min(N, Math.round(d / L * N)), y = Y(hs[i]);
-    const hgt = 5 + rnd() * 7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - 0.5) * 5, y - hgt); c.stroke(); }
-  c.restore();
-  c.strokeStyle = "#26282b"; c.lineWidth = 3.2; c.lineJoin = "round"; c.stroke(ground);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const gY = x => Y(hs[Math.max(0, Math.min(N, Math.round((x - PLOT_X0) / kh / L * N)))]);
+  if (sty === "watercolour") {
+    // watercolour: washes that follow the ground: earth fading down, a soft blue above, green for grass
+    c.save(); c.lineJoin = "round"; c.lineCap = "round";
+    for (let d = 46; d > 0; d -= 4) { c.save(); c.translate(0, -d); c.strokeStyle = `rgba(150,190,228,${0.06 * (1 - d / 46)})`; c.lineWidth = 6; c.stroke(ground); c.restore(); }
+    c.clip(earthP);
+    const deep = earth * 0.95;
+    for (let d = deep; d >= 0; d -= 4) { c.save(); c.translate(0, d); c.strokeStyle = `rgba(178,130,86,${0.3 * Math.pow(1 - d / deep, 1.3)})`; c.lineWidth = 7; c.stroke(ground); c.restore(); }
+    c.strokeStyle = "rgba(138,94,58,.28)"; c.lineWidth = 14; c.stroke(ground);
+    c.strokeStyle = "rgba(120,80,48,.32)"; c.lineWidth = 5; c.stroke(ground);
+    c.restore();
+    c.save(); c.translate(0, -4); c.strokeStyle = "rgba(110,168,84,.5)"; c.lineWidth = 9; c.lineJoin = "round"; c.lineCap = "round"; c.stroke(ground); c.restore();
+    c.strokeStyle = "rgba(92,62,40,.9)"; c.lineWidth = 1.7; c.lineJoin = "round"; c.stroke(ground);
+  } else if (sty === "markers") {
+    // markers: a flat warm-grey fill with broad strokes, a darker band under the ground, a green marker line, black fineliner
+    c.fillStyle = "#ddd6ca"; c.fill(earthP);
+    c.save(); c.clip(earthP); c.lineCap = "butt"; c.lineJoin = "round";
+    for (const [dy, w, col] of [[9, 16, "rgba(150,138,122,.45)"], [24, 14, "rgba(170,158,142,.35)"], [44, 18, "rgba(185,174,160,.25)"]]) {
+      c.save(); c.translate(0, dy); c.strokeStyle = col; c.lineWidth = w; c.stroke(ground); c.restore(); }
+    c.restore();
+    c.save(); c.translate(0, -3.5); c.strokeStyle = "#6fbf5a"; c.lineWidth = 6; c.lineJoin = "round"; c.lineCap = "round"; c.stroke(ground); c.restore();
+    c.strokeStyle = "#151515"; c.lineWidth = 2.6; c.lineJoin = "round"; c.stroke(ground);
+  } else if (pencil) {
+    // pencil: hatching packed under the ground line, thinning out with depth
+    c.save(); c.clip(earthP); c.lineCap = "round";
+    for (let x = X(0) - 4; x < X(L) + 30; x += 2.6 + rnd() * 3.4) {
+      const y0 = gY(Math.min(X(L), Math.max(X(0), x))) + 1 + rnd() * 2.5;
+      const len = 7 + rnd() * 16;                                   // the dense band just under the ground
+      c.strokeStyle = `rgba(50,47,43,${0.45 + rnd() * 0.25})`; c.lineWidth = 0.7 + rnd() * 0.5;
+      const tilt = 0.45 + rnd() * 0.3;                           // a loose hand: angles and lengths vary
+      c.beginPath(); c.moveTo(x + (rnd() - 0.5) * 2, y0 - rnd() * 2); c.lineTo(x - len * tilt, y0 + len); c.stroke();
+      if (rnd() < 0.45) {                                          // lighter, longer strokes further down
+        const d0 = 8 + rnd() * 16, l2 = 14 + rnd() * 26;
+        c.strokeStyle = `rgba(60,57,52,${0.12 + rnd() * 0.14})`; c.lineWidth = 0.6 + rnd() * 0.4;
+        c.beginPath(); c.moveTo(x - d0 * 0.6, y0 + d0); c.lineTo(x - (d0 + l2) * 0.6, y0 + d0 + l2); c.stroke();
+      }
+    }
+    const tone = c.createLinearGradient(0, yHi, 0, yDatum); tone.addColorStop(0, "rgba(120,112,100,.10)"); tone.addColorStop(1, "rgba(120,112,100,0)");
+    c.fillStyle = tone; c.fill(earthP);
+    c.restore();
+    // grass: short graphite tufts
+    c.strokeStyle = "rgba(60,57,52,.55)"; c.lineWidth = 0.9;
+    for (let x = X(0) + 3; x < X(L); x += 4 + rnd() * 9) { const y = gY(x), hgt = 3 + rnd() * 6;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - 0.5) * 4, y - hgt); c.moveTo(x + 1.5, y); c.lineTo(x + 1.5 + (rnd() - 0.2) * 4, y - hgt * 0.7); c.stroke(); }
+    // sketchy ground line: a few light passes, then a firm one
+    c.lineJoin = "round"; c.lineCap = "round";
+    for (const [dx, dy, a] of [[1.4, -2.2, 0.35], [-1.2, 1.6, 0.3], [0.6, 3.2, 0.18], [-2.5, -0.8, 0.15]]) { c.save(); c.translate(dx, dy); c.strokeStyle = `rgba(40,38,35,${a})`; c.lineWidth = 1.1; c.stroke(ground); c.restore(); }
+    c.strokeStyle = "#2c2a27"; c.lineWidth = 2.4; c.stroke(ground);
+  } else {
+    c.fillStyle = c.createPattern(stipple(), "repeat"); c.fill(earthP);
+    const fadeDown = c.createLinearGradient(0, yDatum - earth * 0.55, 0, yDatum); fadeDown.addColorStop(0, `rgba(${PRGB},0)`); fadeDown.addColorStop(1, `rgba(${PRGB},.9)`);
+    c.fillStyle = fadeDown; c.fill(earthP);
+    c.save(); c.translate(0, -3.5); c.strokeStyle = "#8db36a"; c.lineWidth = 3; c.lineJoin = "round"; c.stroke(ground);
+    // grass tufts
+    c.strokeStyle = "rgba(118,160,82,.9)"; c.lineWidth = 1.3;
+    for (let x = X(0) + 3; x < X(L); x += 5 + rnd() * 6) { const y = gY(x), hgt = 5 + rnd() * 7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (rnd() - 0.5) * 5, y - hgt); c.stroke(); }
+    c.restore();
+    c.strokeStyle = "#26282b"; c.lineWidth = 3.2; c.lineJoin = "round"; c.stroke(ground);
+  }
 
   // levels: ruler on the left with the contour levels
   c.font = font(400, 14); c.fillStyle = "#555"; c.strokeStyle = "rgba(31,35,40,.6)"; c.lineWidth = 1;
@@ -422,6 +477,13 @@ async function drawSection(s, exSetting) {
   c.fillText(`Ground from AWS Terrain Tiles (NASA SRTM, USGS, NGA and others), read about every ${fmtLen(Math.max(pxM(TZ), 30))}: indicative, not survey accurate.${L > 50000 ? " Earth's curve is not shown." : ""}`, PLOT_X0, fy + 52);
   const credit = [...document.querySelectorAll(".maplibregl-ctrl-attrib-inner")].map(e => e.textContent).join(" ").replace(/\s+/g, " ").trim();
   c.font = font(400, 11.5); c.fillStyle = "#888"; c.fillText((credit.length > 210 ? credit.slice(0, 207) + "…" : credit), PLOT_X0, fy + 74);
+  if (hand) {
+    PS.pencilize(c, 0, 0, OUT_W, H, 1);
+    c.save();
+    for (const q of texts) { c.setTransform(q.m); c.font = q.font; c.textAlign = q.align; c.textBaseline = q.base; c.globalAlpha = q.a;
+      c.strokeStyle = `rgba(${PRGB},.85)`; c.lineWidth = 3; c.lineJoin = "round"; c.strokeText(q.t, q.x, q.y); c.fillStyle = q.fill; fillText(q.t, q.x, q.y); }
+    c.restore();
+  }
   return { canvas: out, ex };
 }
 
@@ -483,5 +545,5 @@ async function refreshWindow(id) {
 whenReady(() => { addLayers(); redraw(); });
 setLenBox(200); angIn.value = 90; arm(false); renderList();
 window.sectionDisarm = () => { if (armed) arm(false); };
-window.sectionCuts = { list: () => sections, openWindow, drawSection };
+window.sectionCuts = { list: () => sections, openWindow, drawSection, refreshAll: () => [...wins.keys()].forEach(id => refreshWindow(id)) };
 })();

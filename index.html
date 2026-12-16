@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Terrain Explorer">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&display=swap">
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/maplibre-contour@0.2.0/dist/index.min.js"></script>
 <style>
@@ -115,6 +116,16 @@
   .chart { width:100%; height:auto; font:9px "Segoe UI", sans-serif; fill:#666; }
   .legend { display:flex; gap:10px; font-size:10.5px; color:var(--muted); margin-bottom:4px; } .legend i { display:inline-block; width:10px; height:8px; margin-right:3px; }
   .disclaimer { color:var(--muted); font-size:10.5px; line-height:1.4; border-top:1px solid var(--line); padding-top:8px; margin-top:12px; }
+  /* drawing style */
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .seg button { padding:6px 7px; border:1px solid var(--line); border-radius:7px; background:#fff; cursor:pointer; font:inherit; font-size:12px; }
+  .seg button.on { border-color:var(--accent); background:#eef4fb; font-weight:600; }
+  #paperGrain { position:absolute; inset:0; pointer-events:none; z-index:1; mix-blend-mode:multiply; opacity:0; transition:opacity .3s; background-size:384px 384px; }
+  body.st-pencil #paperGrain, body.st-watercolour #paperGrain { opacity:.85; } body.st-markers #paperGrain { opacity:.45; }
+  .seg button.on:not([data-s="clean"]) { font-family:'Architects Daughter', 'Segoe UI', sans-serif; }
+  body.st-pencil #map.still .maplibregl-canvas { filter:url(#fx-pencil); }
+  body.st-watercolour #map.still .maplibregl-canvas { filter:url(#fx-watercolour); }
+  body.st-markers #map.still .maplibregl-canvas { filter:url(#fx-markers); }
   /* my layers */
   #layersPanel { position:absolute; top:12px; right:56px; width:330px; max-height:calc(100% - 100px); overflow:auto; background:var(--card);
                  border-radius:12px; box-shadow:0 2px 14px rgba(0,0,0,.22); z-index:3; }
@@ -181,6 +192,25 @@
 </head>
 <body>
 <div id="map"></div>
+<div id="paperGrain"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="fx-pencil" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feOffset in="d" dx="1.5" dy="-1.1" result="o"/><feBlend in="d" in2="o" mode="darken"/>
+  </filter>
+  <filter id="fx-watercolour" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="2" seed="9" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="2.2" result="b"/>
+    <feComposite in="b" in2="d" operator="arithmetic" k1="0" k2="0.5" k3="0.55" k4="-0.03"/>
+  </filter>
+  <filter id="fx-markers" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="1" seed="2" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feOffset in="d" dx="1.1" dy="1.1" result="o"/><feBlend in="d" in2="o" mode="darken"/>
+  </filter>
+</svg>
 
 <aside id="panel">
   <header><h1>⛰ Terrain Explorer</h1><button id="installBtn" class="btn" style="display:none;padding:4px 9px;font-size:12px" title="Install as an app on this computer">Install app</button><button id="collapse" title="Hide / show panel">–</button></header>
@@ -190,6 +220,15 @@
       <button>Go</button>
     </form>
     <div id="searchMsg"></div>
+
+    <h2>Drawing style</h2>
+    <div class="seg" id="styleChoice">
+      <button data-s="clean" title="Clean map colours">Clean</button>
+      <button data-s="pencil" title="Loose graphite pencil on cream paper">✏ Pencil sketch</button>
+      <button data-s="watercolour" title="Soft watercolour washes with sepia pen lines">🎨 Watercolour</button>
+      <button data-s="markers" title="Bold marker colours with black fineliner">🖍 Markers</button>
+    </div>
+    <div class="hint" style="margin-top:3px">Hand styles go loose when the map is still, and fully hand-drawn in saved PNGs and section drawings.</div>
 
     <h2>Base map</h2>
     <div class="base" id="baseChoices">
@@ -631,7 +670,9 @@ document.getElementById("saveBtn").addEventListener("click", () => whenReady(asy
     out.width = W; out.height = H + foot;
     const g = out.getContext("2d");
     g.drawImage(mc, 0, 0);
-    g.fillStyle = "#fff"; g.fillRect(0, H, W, foot);
+    const pencil = window.pencilStyle && window.pencilStyle.on();
+    if (pencil) window.pencilStyle.pencilize(g, 0, 0, W, H, u);
+    g.fillStyle = pencil ? window.pencilStyle.PAPER : "#fff"; g.fillRect(0, H, W, foot);
     g.fillStyle = "#1f2328"; g.fillRect(0, H, W, Math.max(1, u));
     const c = map.getCenter(), z = map.getZoom(), date = new Date();
     const font = (wt, px) => `${wt} ${px * u}px "Segoe UI", Arial, sans-serif`;
@@ -702,8 +743,9 @@ map.on("mousemove", async e => {
 });
 </script>
 <script src="swot.js?v=9"></script>
-<script src="sections.js?v=9"></script>
+<script src="sections.js?v=12"></script>
 <script src="layers.js?v=10"></script>
+<script src="styles.js?v=12"></script>
 <script>
 // installable app (Windows, macOS, Linux, ChromeOS, Android)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
