@@ -150,6 +150,7 @@ function arm(on) {
   armed = on;
   if (on && selected) { selected = null; setData(); placeHandles(); renderList(); }
   if (on && typeof window.swotDisarm === "function") window.swotDisarm();
+  if (on && typeof window.drawDisarm === "function") window.drawDisarm();
   $("secPlace").classList.toggle("on", armed);
   map.getCanvasContainer().classList.toggle("arming", armed);
   hint.textContent = armed ? `Click the terrain where the middle of the cut goes (${fmtLen(lenMetres())}). Esc to cancel.`
@@ -193,6 +194,7 @@ map.on("click", e => {
     return;
   }
   if (window.swotIsArmed && window.swotIsArmed()) return;
+  if (window.drawIsArmed && window.drawIsArmed()) return;
   if (e.originalEvent.target.closest?.(".swot-pin,.site-pin,.maplibregl-popup,.sec-grip")) return;
   const p = e.point, hit = map.getLayer("sec-line") ? map.queryRenderedFeatures([[p.x - 7, p.y - 7], [p.x + 7, p.y + 7]], { layers: ["sec-line", "sec-mark"] }) : [];
   if (hit.length) { select(hit[0].properties.id); openWindow(hit[0].properties.id); }

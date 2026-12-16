@@ -115,6 +115,37 @@
   .chart { width:100%; height:auto; font:9px "Segoe UI", sans-serif; fill:#666; }
   .legend { display:flex; gap:10px; font-size:10.5px; color:var(--muted); margin-bottom:4px; } .legend i { display:inline-block; width:10px; height:8px; margin-right:3px; }
   .disclaimer { color:var(--muted); font-size:10.5px; line-height:1.4; border-top:1px solid var(--line); padding-top:8px; margin-top:12px; }
+  /* my layers */
+  #layersPanel { position:absolute; top:12px; right:56px; width:330px; max-height:calc(100% - 100px); overflow:auto; background:var(--card);
+                 border-radius:12px; box-shadow:0 2px 14px rgba(0,0,0,.22); z-index:3; }
+  #layersPanel[hidden] { display:none; }
+  #layersPanel header { position:sticky; top:0; background:#fff; padding:10px 14px; border-bottom:1px solid var(--line); display:flex; align-items:center; z-index:1; }
+  #layersPanel header h1 { font-size:15px; margin:0; flex:1; }
+  #lyClose { border:0; background:none; font-size:22px; line-height:1; cursor:pointer; color:var(--muted); }
+  .ly-body { padding:10px 12px 12px; }
+  #lyTools { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+  #lyTools button { padding:6px 4px; border:1px solid #d5d2cc; background:#fff; border-radius:7px; cursor:pointer; font:inherit; font-size:12px; }
+  #lyTools button.on { background:#fff6d6; outline:3px solid #f2b705; outline-offset:1px; }
+  #lyHint { margin:6px 0 4px; }
+  .ly-add { display:flex; gap:6px; margin:6px 0; }
+  .ly-add select { flex:1; padding:5px; border:1px solid #d5d2cc; border-radius:7px; font:inherit; background:#fff; }
+  #lyList { border-top:1px solid var(--line); }
+  .ly-empty { color:var(--muted); font-size:12px; padding:10px 2px; }
+  .ly-row { display:flex; align-items:center; gap:3px; padding:4px 2px; border-bottom:1px solid var(--line); }
+  .ly-row.act { background:#eef4fb; box-shadow:inset 3px 0 0 var(--accent); }
+  .ly-row.off .ly-name { opacity:.5; }
+  .ly-row button { border:0; background:none; cursor:pointer; font-size:12px; padding:3px 4px; border-radius:5px; color:var(--ink); }
+  .ly-row button:hover:not([disabled]) { background:#e9e6df; } .ly-row button[disabled] { opacity:.25; cursor:default; }
+  .ly-eye, .ly-lock { width:24px; }
+  .ly-col { width:18px; height:18px; border-radius:4px; border:1px solid rgba(0,0,0,.25); position:relative; overflow:hidden; flex:none; cursor:pointer; }
+  .ly-col input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; border:0; padding:0; }
+  .ly-name { flex:1; min-width:0; border:1px solid transparent; background:transparent; font:inherit; font-size:12.5px; padding:3px 4px; border-radius:5px; }
+  .ly-name:hover, .ly-name:focus { border-color:#d5d2cc; background:#fff; }
+  .ly-n { color:var(--muted); font-size:11px; min-width:14px; text-align:center; }
+  .ly-style { display:flex; flex-wrap:wrap; gap:4px 10px; padding:6px 6px 8px 32px; background:#f6f8fb; border-bottom:1px solid var(--line); font-size:11.5px; color:#444; }
+  .ly-style label { display:flex; align-items:center; gap:4px; }
+  .ly-sl input { width:62px; accent-color:var(--accent); }
+  @media (max-width:600px) { #layersPanel { left:8px; right:8px; width:auto; top:auto; bottom:8px; max-height:60%; } }
   /* section cuts */
   .sec-set { display:flex; align-items:center; gap:6px; margin:8px 0 2px; font-size:12px; }
   .sec-set label { display:flex; align-items:center; gap:4px; }
@@ -220,6 +251,9 @@
       <button class="btn" id="bare" title="Turn every map feature off to see only the land">Bare earth</button>
       <button class="btn" id="all">Show all</button>
     </div>
+    <h2>My layers (tracing)</h2>
+    <button class="btn wide" id="layersBtn" title="Open the Layers panel: trace the map on separate layers, like Illustrator">✏ Layers: trace the map</button>
+
     <h2>SWOT site analysis</h2>
     <button class="btn wide" id="autoBtn" title="Click a site anywhere on Earth for a draft SWOT from open data">🔍 Auto SWOT: analyse a site</button>
     <div class="swot-cats">
@@ -254,6 +288,35 @@
 </aside>
 
 <div id="readout">Move the cursor over the map</div>
+
+<aside id="layersPanel" hidden>
+  <header><h1>Layers</h1><button id="lyClose" title="Close">×</button></header>
+  <div class="ly-body">
+    <div id="lyTools">
+      <button data-t="shape" title="Shape: a filled area (site, lawn, buildings, water)">⬠ Shape</button>
+      <button data-t="line" title="Line: roads, coast, edges">╱ Line</button>
+      <button data-t="free" title="Freehand: draw like a pen">✎ Freehand</button>
+      <button data-t="arrow" title="Arrow: wind, sun, people moving">➝ Arrow</button>
+      <button data-t="text" title="Text label">T Text</button>
+      <button data-t="erase" title="Eraser: click a drawing on the selected layer">⌫ Eraser</button>
+    </div>
+    <div id="lyHint" class="hint"></div>
+    <div class="ly-add"><button class="btn" id="lyNew">＋ New layer</button><select id="lyQuick" title="Add a ready-made layer"></select></div>
+    <div id="lyList"></div>
+    <label class="row" style="margin-top:8px"><input type="checkbox" id="lyHideMap"><span class="l">Hide the map: show only my layers</span></label>
+    <label class="row"><input type="checkbox" id="lyKey" checked><span class="l">Add a key of my layers to saved PNG</span></label>
+    <div class="presets">
+      <button class="btn" id="lySvg" title="Download an SVG with the map and each layer as its own named group, for Illustrator">⬇ SVG for Illustrator</button>
+    </div>
+    <div class="presets">
+      <button class="btn" id="lySave" title="Download your layers as a file to keep or share">Save layers file</button>
+      <button class="btn" id="lyOpen" title="Open a layers file">Open layers file</button>
+    </div>
+    <input type="file" id="lyFile" accept=".json,application/json" hidden>
+    <div id="lyMsg" class="hint"></div>
+    <p class="note">Ctrl+Z undoes the last drawing · Backspace removes the last point · Esc stops the tool. Your layers are kept on this computer.</p>
+  </div>
+</aside>
 
 <aside id="report" hidden>
   <header><h1 id="repTitle">SWOT analysis</h1><button id="repClose" title="Close">×</button></header>
@@ -591,7 +654,8 @@ document.getElementById("saveBtn").addEventListener("click", () => whenReady(asy
     g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(8 * u, 10 * u); g.lineTo(0, 5 * u); g.closePath(); g.fillStyle = "#1f2328"; g.fill();
     g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(-8 * u, 10 * u); g.lineTo(0, 5 * u); g.closePath(); g.fillStyle = "#fff"; g.fill(); g.stroke();
     g.font = font(700, 11); g.fillStyle = "#1f2328"; g.fillText("N", 0, -24 * u); g.restore(); g.textAlign = "left";
-    const final = window.swotCompose && document.getElementById("swotOnImage").checked ? window.swotCompose(out, H, u) : out;
+    let final = window.swotCompose && document.getElementById("swotOnImage").checked ? window.swotCompose(out, H, u) : out;
+    if (window.layersCompose) final = window.layersCompose(final, H, u);
     const blob = await new Promise(r => final.toBlob(r, "image/png"));
     const name = `${(lastPlace.split(",")[0] || "terrain").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "terrain"}-${date.toISOString().slice(0, 10)}.png`;
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
@@ -633,8 +697,9 @@ map.on("mousemove", async e => {
   readout.innerHTML = `Elevation <b>${Math.round(h)} m</b> · ${ll}`;
 });
 </script>
-<script src="swot.js?v=5"></script>
-<script src="sections.js?v=8"></script>
+<script src="swot.js?v=9"></script>
+<script src="sections.js?v=9"></script>
+<script src="layers.js?v=9"></script>
 <script>
 // installable app (Windows, macOS, Linux, ChromeOS, Android)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
