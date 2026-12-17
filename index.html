@@ -67,6 +67,11 @@
   .swot-cats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0 4px; justify-items:center; }
   .cat { width:40px; height:40px; border-radius:50%; border:0; color:#fff; font:800 19px "Segoe UI", system-ui, sans-serif; cursor:pointer; text-shadow:0 1px 2px rgba(0,0,0,.3); }
   .hint { color:var(--muted); font-size:11px; min-height:14px; }
+  .an-key { font-size:11px; line-height:1.35; background:#faf9f6; border:1px solid var(--line); border-radius:8px; padding:6px 8px; margin:4px 0 6px; }
+  .an-key > div { display:flex; align-items:center; gap:6px; margin-top:3px; }
+  .an-key svg { flex:none; }
+  .an-key .muted { color:var(--muted); font-weight:400; }
+  .an-sw { flex:none; display:inline-block; width:22px; height:11px; border-radius:3px; }
   #swotCounts { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; margin:4px 0 0; }
   .muted { color:var(--muted); }
   .arming, .arming .maplibregl-canvas { cursor:crosshair !important; }
@@ -182,6 +187,9 @@
   .secwin header button { border:1px solid #d5d2cc; background:#fff; border-radius:6px; cursor:pointer; font:inherit; padding:3px 8px; }
   .secwin header .sw-png { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   .secwin header .sw-x { border:0; background:none; font-size:20px; line-height:1; color:var(--muted); padding:0 4px; }
+  .secwin .sw-opts { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:6px 10px; border-bottom:1px solid var(--line); background:#fdfcfa; font-size:12px; }
+  .secwin .sw-opts select { padding:3px; border:1px solid #d5d2cc; border-radius:6px; font:inherit; background:#fff; }
+  .secwin .sw-opts label { display:flex; align-items:center; gap:4px; cursor:pointer; }
   .sw-body { overflow:auto; flex:1; background:#fbfaf6; position:relative; }
   .sw-body img { display:block; width:100%; height:auto; }
   .sw-msg { padding:30px; color:var(--muted); text-align:center; }
@@ -261,6 +269,13 @@
       <button data-c="#8a5bb5" style="background:#8a5bb5" title="Violet"></button>
       <label class="cpick" title="Pick any colour"><input type="color" id="contourPick" value="#9a7350">＋</label>
     </div>
+
+    <h2>Water &amp; slope analysis</h2>
+    <label class="row" title="Arrows show where rain runs, blue lines where runoff gathers, washes where it pools, with high and low points"><input type="checkbox" id="anWater"><span class="sw" style="background:linear-gradient(135deg,#bfe3f0,#1b86a8)"></span><span class="l">💧 Water flow: where rain runs &amp; pools</span></label>
+    <label class="row" title="How steep the ground is, in classes for paths, ramps and building"><input type="checkbox" id="anSlope"><span class="sw" style="background:linear-gradient(90deg,#b4d684,#ecE06e,#e26c3a,#b03028)"></span><span class="l">Slope steepness</span></label>
+    <label class="row" title="Which way the ground faces, so which slopes get the most sun"><input type="checkbox" id="anSun"><span class="sw" style="background:linear-gradient(90deg,#4d6fb3,#f2c44e,#e4572e)"></span><span class="l">☀ Sun on slopes (which way they face)</span></label>
+    <div id="anHint" class="hint"></div>
+    <div id="anKey"></div>
 
     <h2>Section cut</h2>
     <button class="btn wide" id="secPlace" title="Click the terrain to drop a section sign of this length">✂ Place a section cut</button>
@@ -700,6 +715,7 @@ document.getElementById("saveBtn").addEventListener("click", () => whenReady(asy
     g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(-8 * u, 10 * u); g.lineTo(0, 5 * u); g.closePath(); g.fillStyle = "#fff"; g.fill(); g.stroke();
     g.font = font(700, 11); g.fillStyle = "#1f2328"; g.fillText("N", 0, -24 * u); g.restore(); g.textAlign = "left";
     let final = window.swotCompose && document.getElementById("swotOnImage").checked ? window.swotCompose(out, H, u) : out;
+    if (window.analysisCompose) final = window.analysisCompose(final, H, u);
     if (window.layersCompose) final = window.layersCompose(final, H, u);
     const blob = await new Promise(r => final.toBlob(r, "image/png"));
     const name = `${(lastPlace.split(",")[0] || "terrain").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "terrain"}-${date.toISOString().slice(0, 10)}.png`;
@@ -742,9 +758,10 @@ map.on("mousemove", async e => {
   readout.innerHTML = `Elevation <b>${Math.round(h)} m</b> · ${ll}`;
 });
 </script>
-<script src="swot.js?v=9"></script>
-<script src="sections.js?v=12"></script>
+<script src="swot.js?v=10"></script>
+<script src="sections.js?v=13"></script>
 <script src="layers.js?v=10"></script>
+<script src="analysis.js?v=1"></script>
 <script src="styles.js?v=12"></script>
 <script>
 // installable app (Windows, macOS, Linux, ChromeOS, Android)

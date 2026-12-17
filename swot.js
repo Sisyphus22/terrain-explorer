@@ -160,7 +160,7 @@ $("swotFile").addEventListener("change", async e => {
 // ---------- report drawer ----------
 let busy = null;
 const STEPS = { place: "Place name", terrain: "Terrain & slope", climate: "Climate & fire weather (2020–2024)", future: "Climate change to the 2040s",
-  soil: "Soil", life: "Animals, plants & dangerous species", quakes: "Earthquakes", osm: "Roads, water & protected areas" };
+  soil: "Soil", life: "Animals, plants, dangerous & invasive species", quakes: "Earthquakes", osm: "Roads, water & protected areas" };
 function openReport() { $("report").hidden = false; renderReport(); }
 function progressHTML() {
   if (!busy) return "";
@@ -372,18 +372,88 @@ function tally(results) {
   }
   return [...m.values()].sort((a, b) => b.n - a.n);
 }
+// introduced & invasive species: everything recorded near the site that the country's GRIIS checklist
+// (Global Register of Introduced and Invasive Species) lists as introduced there
+const KNOWN_INVASIVE = new Set([
+  // Australia's Weeds of National Significance and other major weeds
+  "Alternanthera philoxeroides", "Lycium ferocissimum", "Asparagus asparagoides", "Asparagus aethiopicus", "Asparagus africanus", "Asparagus scandens",
+  "Tamarix aphylla", "Jatropha gossypiifolia", "Chrysanthemoides monilifera", "Rubus anglocandicans", "Rubus ulmifolius", "Rubus fruticosus",
+  "Cytisus scoparius", "Genista monspessulana", "Genista linifolia", "Cabomba caroliniana", "Dolichandra unguis-cati", "Nassella neesiana",
+  "Nassella trichotoma", "Senecio madagascariensis", "Andropogon gayanus", "Ulex europaeus", "Hymenachne amplexicaulis", "Lantana camara",
+  "Lantana montevidensis", "Anredera cordifolia", "Mimosa pigra", "Parkinsonia aculeata", "Parthenium hysterophorus", "Annona glabra",
+  "Vachellia nilotica", "Acacia nilotica", "Cryptostegia grandiflora", "Sagittaria platyphylla", "Salvinia molesta", "Solanum elaeagnifolium",
+  "Eichhornia crassipes", "Pontederia crassipes", "Eragrostis curvula", "Ligustrum lucidum", "Ligustrum sinense", "Cinnamomum camphora",
+  "Hypericum perforatum", "Echium plantagineum", "Ailanthus altissima", "Hyparrhenia hirta", "Opuntia stricta", "Opuntia aurantiaca",
+  "Cylindropuntia imbricata", "Xanthium spinosum", "Xanthium strumarium", "Bryophyllum delagoense", "Ageratina adenophora", "Tradescantia fluminensis",
+  "Ochna serrulata", "Olea europaea", "Celtis sinensis", "Sporobolus fertilis", "Rosa rubiginosa", "Carthamus lanatus", "Onopordum acanthium",
+  "Arundo donax", "Pinus radiata", "Delairea odorata", "Ipomoea cairica", "Ipomoea indica", "Chromolaena odorata", "Mikania micrantha",
+  "Miconia calvescens", "Pueraria montana", "Reynoutria japonica", "Fallopia japonica", "Leucaena leucocephala", "Imperata cylindrica",
+  // pest animals
+  "Vulpes vulpes", "Oryctolagus cuniculus", "Felis catus", "Rhinella marina", "Cyprinus carpio", "Acridotheres tristis", "Sturnus vulgaris",
+  "Passer domesticus", "Sus scrofa", "Capra hircus", "Dama dama", "Cervus elaphus", "Rusa unicolor", "Rusa timorensis", "Axis axis", "Mus musculus",
+  "Rattus rattus", "Rattus norvegicus", "Gambusia holbrooki", "Gambusia affinis", "Vespula germanica", "Solenopsis invicta", "Anoplolepis gracilipes",
+  "Equus caballus", "Equus asinus", "Camelus dromedarius", "Bufo marinus", "Lepus europaeus", "Spilopelia chinensis", "Pycnonotus jocosus",
+  "Trichosurus vulpecula", "Mustela erminea", "Herpestes javanicus", "Boiga irregularis", "Lithobates catesbeianus", "Myocastor coypus",
+]);
+const KNOWN_GENERA = new Set(["Opuntia", "Cylindropuntia", "Austrocylindropuntia", "Prosopis", "Salix", "Tamarix", "Nassella", "Ulex", "Cytisus", "Genista"]);
+async function griis(cc) {
+  const key = "terrain-explorer-griis2-" + cc;
+  try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < 30 * 864e5) return c; } catch {}
+  let name = cc; try { name = new Intl.DisplayNames(["en"], { type: "region" }).of(cc); } catch {}
+  const norm = t => t.toLowerCase().replace(/[^a-z]+/g, " ").trim();
+  const ds = await getJSON(`https://api.gbif.org/v1/dataset/search?type=CHECKLIST&limit=20&q=${encodeURIComponent(`"Global Register of Introduced and Invasive Species" ${name}`)}`);
+  const hit = (ds.results || []).find(d => norm(d.title).startsWith("global register of introduced and invasive species") && norm(d.title).endsWith(norm(name)));
+  const out = { t: Date.now(), title: hit?.title || null, list: [] };
+  if (hit) {
+    const first = await getJSON(`https://api.gbif.org/v1/species/search?datasetKey=${hit.key}&limit=1000&offset=0`, {}, 40000);
+    const pages = [first, ...await Promise.all(Array.from({ length: Math.min(14, Math.ceil(first.count / 1000) - 1) }, (_, i) =>
+      getJSON(`https://api.gbif.org/v1/species/search?datasetKey=${hit.key}&limit=1000&offset=${(i + 1) * 1000}`, {}, 40000).catch(() => ({ results: [] }))))];
+    for (const p of pages) for (const r of p.results || []) if (r.nubKey && r.canonicalName) out.list.push([r.nubKey, r.canonicalName, r.kingdom === "Plantae" ? "P" : r.kingdom === "Animalia" ? "A" : "O", r.key]);
+  }
+  try { localStorage.setItem(key, JSON.stringify(out)); } catch {}
+  return out;
+}
+async function getInvasive(q) {
+  const cc = (await q("facet=country&facetLimit=3", 0)).facets?.[0]?.counts?.[0]?.name;
+  if (!cc) return null;
+  const [reg, ...pages] = await Promise.all([griis(cc), ...[0, 1000, 2000].map(o => q(`facet=speciesKey&facetLimit=1000&facetOffset=${o}`, 0).catch(() => null))]);
+  if (!reg.title) return { country: cc, none: true };
+  const listed = new Map(reg.list.map(([k, n, kg, rk]) => [k, [n, kg, rk]]));
+  let cand = [];
+  for (const p of pages) for (const f of p?.facets?.[0]?.counts || []) { const m = listed.get(+f.name); if (m) cand.push({ key: +f.name, sci: m[0], kg: m[1], rk: m[2], n: f.count }); }
+  cand.sort((a, b) => b.n - a.n);
+  const listedNames = cand.map(f => f.sci);
+  // The register also lists natives that were moved to islands or other states (some even marked introduced, for
+  // island territories), so only well-known invasive weeds and pests are reported, and only where the register marks
+  // them introduced for the country (answers kept on this computer)
+  cand = cand.filter(f => KNOWN_INVASIVE.has(f.sci) || KNOWN_GENERA.has(f.sci.split(" ")[0]));
+  const memo = "terrain-explorer-griis-means-" + cc; let means = {};
+  try { means = JSON.parse(localStorage.getItem(memo)) || {}; } catch {}
+  const todo = cand.filter(f => !(f.rk in means)), INTRO = ["INTRODUCED", "NATURALISED", "INVASIVE", "MANAGED"];
+  for (let i = 0; i < todo.length; i += 15)
+    await Promise.all(todo.slice(i, i + 15).map(f => getJSON(`https://api.gbif.org/v1/species/${f.rk}/distributions`, {}, 15000, false)
+      .then(j => { means[f.rk] = (j.results || []).some(d => INTRO.includes(d.establishmentMeans)) ? 1 : 0; }).catch(() => {})));
+  try { localStorage.setItem(memo, JSON.stringify(means)); } catch {}
+  const found = cand.filter(f => means[f.rk] === 1).slice(0, 16);
+  // English names: the first one GBIF gives
+  await Promise.all(found.map(f => getJSON(`https://api.gbif.org/v1/species/${f.key}`, {}, 15000, false).then(j => { f.common = (j.vernacularName || "").split(",")[0].trim(); }).catch(() => {})));
+  const label = f => f.common ? `${f.common} (${f.sci})` : f.sci;
+  return { country: reg.title.replace(/^.*Species\s*-\s*/i, ""), total: found.length,
+           known: found.map(f => ({ name: label(f), n: f.n, plant: f.kg === "P" })), names: listedNames };
+}
 async function getLife(lat, lng) {
   const r = 0.09, rl = Math.min(0.09 / Math.max(Math.cos(lat * rad), 0.2), 1);
   const box = `decimalLatitude=${(lat - r).toFixed(3)},${(lat + r).toFixed(3)}&decimalLongitude=${(lng - rl).toFixed(3)},${(lng + rl).toFixed(3)}&occurrenceStatus=PRESENT`;
   const q = (extra, limit) => getJSON(`https://api.gbif.org/v1/occurrence/search?${box}&limit=${limit}&${extra}`, {}, 40000);
   const names = list => list.map(n => "scientificName=" + encodeURIComponent(n)).join("&");
   const chunks = []; for (let i = 0; i < DANGER.length; i += 5) chunks.push(DANGER.slice(i, i + 5));
-  const [total, groups, dangerRes, threatRes, fire] = await Promise.all([
+  const [total, groups, dangerRes, threatRes, fire, invasive] = await Promise.all([
     q("", 0),
     Promise.all(GROUPS.map(([label, n]) => q(names(n), 250).then(j => ({ label, count: j.count, top: tally(j.results).slice(0, 8) })).catch(() => ({ label, count: null, top: [] })))),
     Promise.all(chunks.map(ch => q(names(ch.flatMap(d => d.names)), 300).then(j => j.results).catch(() => []))),
     q("iucnRedListCategory=CR&iucnRedListCategory=EN&iucnRedListCategory=VU", 300).then(j => tally(j.results)).catch(() => []),
     q(names(["Eucalyptus", "Pinaceae"]), 0).then(j => j.count).catch(() => 0),
+    getInvasive(q).catch(err => { console.warn("Auto SWOT: invasive species", err); return null; }),
   ]);
   const dangers = DANGER.map(d => {
     const recs = dangerRes.flat().filter(x => d.names.some(n => [x.species, x.genus, x.family, x.order, x.class].includes(n) || (n === "Puma" && x.genus === "Puma")));
@@ -394,7 +464,7 @@ async function getLife(lat, lng) {
   const threatened = threatRes.filter(s => ["CR", "EN", "VU"].includes(s.iucn)).slice(0, 10)
     .map(s => ({ name: s.common ? `${s.common} (${s.sci})` : s.sci, cat: s.iucn, kingdomPlant: false }));
   return { records: total.count, groups: groups.map(g => ({ label: g.label, count: g.count, top: g.top.map(s => s.common ? `${s.common} (${s.sci})` : s.sci) })),
-           dangers, threatened, fireVeg: fire };
+           dangers, threatened, fireVeg: fire, invasive };
 }
 
 // surroundings: OpenStreetMap via Overpass
@@ -591,8 +661,16 @@ function rules(f) {
       add("O", `Habitat for threatened species (e.g. ${l.threatened.slice(0, 2).map(x => x.name).join("; ")}): design to protect and restore it`, "Wildlife (GBIF)");
       add("T", `Threatened species recorded nearby: environmental approvals and limits on clearing are likely`, "Wildlife (GBIF)");
     }
-    const plants = l.groups.find(g => g.label === "Plants");
-    if (plants?.top.length) add("O", `Landscape with local plants already thriving here (e.g. ${plants.top.slice(0, 3).map(n => n.replace(/ \(.*\)/, "")).join(", ")})`, "Plants (GBIF)");
+    const plants = l.groups.find(g => g.label === "Plants"), inv = l.invasive, introduced = new Set(inv?.names || []);
+    const natives = (plants?.top || []).filter(n => !introduced.has((n.match(/\(([^)]+)\)$/) || [, n])[1]));
+    if (natives.length) add("O", `Landscape with local plants already thriving here (e.g. ${natives.slice(0, 3).map(n => n.replace(/ \(.*\)/, "")).join(", ")})`, "Plants (GBIF)");
+    if (inv && !inv.none && inv.total) {
+      const kp = inv.known.filter(k => k.plant), ka = inv.known.filter(k => !k.plant), short = a => a.slice(0, 3).map(k => k.name.replace(/ \(.*\)/, "")).join(", ");
+      if (kp.length) add("T", `Invasive weeds recorded nearby (e.g. ${short(kp)}): they crowd out native plants; plan weed control before planting`, "Introduced species (GBIF, GRIIS)");
+      if (ka.length) add("T", `Invasive pest animals recorded nearby (e.g. ${short(ka)}): they prey on or compete with native wildlife`, "Introduced species (GBIF, GRIIS)");
+      if (kp.length >= 3) add("W", `Weedy area: ${kp.length} well-known invasive weeds recorded within ~10 km, so budget for ongoing weeding`, "Introduced species (GBIF, GRIIS)");
+      if (kp.length) add("O", `Replace weeds with local native plants to bring back food and shelter for native wildlife`, "Introduced species (GBIF, GRIIS)");
+    }
   }
 
   if (o) {
@@ -694,6 +772,12 @@ function renderFacts(d) {
       ? `<ul class="danger">${l.dangers.map(x => `<li><b>${esc(x.label)}</b>: ${fmtInt(x.n)} record${x.n > 1 ? "s" : ""}${x.examples.length ? `<br><span class="muted">${x.examples.map(esc).join(" · ")}</span>` : ""}</li>`).join("")}</ul>`
       : `<p>None of the listed dangerous groups appear in local records.</p>`,
       "GBIF records matched against a list of dangerous groups (venomous snakes and spiders, crocodiles, big cats, disease-carrying insects, termites, toxic plants and more). Absence of records is not proof of absence.");
+    const inv = l.invasive;
+    if (inv) h += sec("🌿 Introduced & invasive species", inv.none ? `<p class="muted">No national register of introduced species was found for this country on GBIF.</p>`
+      : (inv.known.length ? `<ul class="danger">${inv.known.map(x => `<li><b>${esc(x.name)}</b> <span class="tag">${x.plant ? "invasive weed" : "pest animal"}</span> <span class="muted">${fmtInt(x.n)} record${x.n > 1 ? "s" : ""} within ~10 km</span></li>`).join("")}</ul>`
+         : `<p>None of the well-known invasive weeds and pests appear in local records.</p>`) +
+        `<p class="muted">Lists well-known invasive weeds and pest animals (Australia's Weeds of National Significance, major pest animals and IUCN's worst invasive species) where the national register marks them as introduced in ${esc(inv.country)}. Other weeds will be there too: check your council's priority weed list.</p>`,
+      "GBIF records checked against the Global Register of Introduced and Invasive Species (GRIIS) for the country");
     if (l.threatened.length) h += sec("🛡 Threatened species (IUCN Red List)", `<ul class="danger">${l.threatened.map(x => `<li>${esc(x.name)} <span class="tag">${x.cat}</span></li>`).join("")}</ul>
       <p class="muted">CR = critically endangered, EN = endangered, VU = vulnerable.</p>`, "GBIF with IUCN Red List categories");
   } else h += sec("🐾 Animals & plants", fail("species records"), "GBIF.org");

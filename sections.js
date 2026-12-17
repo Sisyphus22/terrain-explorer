@@ -245,17 +245,18 @@ function shadowMap() {
     pixelRatio: PR, maxZoom: 24, fadeDuration: 0, canvasContextAttributes: { preserveDrawingBuffer: true }, preserveDrawingBuffer: true });
   return shadow;
 }
-function planStrip(s, P, Q) {
+function planStrip(s, P, Q, plotW = PLOT_W) {
   const job = shadowBusy.then(async () => {
     const sm = shadowMap(), st = map.getStyle();
     delete st.terrain;
-    st.layers = st.layers.filter(l => !l.id.startsWith("sec-"));      // the drawing adds its own cut line
+    // the drawing adds its own cut line; the water analysis keeps its lines and washes but not its map symbols
+    st.layers = st.layers.filter(l => !l.id.startsWith("sec-") && !(l.id.startsWith("an-") && l.type === "symbol"));
     st.layers.forEach(l => {
       if (l.id === "contours" || l.id === "contour-labels") (l.layout ||= {}).visibility = "visible";
       if (l.id === "buildings3d") (l.layout ||= {}).visibility = "none";
     });
     sm.setStyle(st, { diff: false });
-    const g = geom(s), lat = g.ref[1], cssL = PLOT_W / PR;
+    const g = geom(s), lat = g.ref[1], cssL = Math.min(plotW, PLOT_W) / PR;
     const zoom = Math.min(23, Math.log2(40075016.686 * Math.cos(lat * Math.PI / 180) * cssL / (512 * g.L)));
     const az = (Math.atan2(...(() => { const a = toXY(P, g.ref), b = toXY(Q, g.ref); return [b[0] - a[0], b[1] - a[1]]; })()) * 180 / Math.PI);
     sm.jumpTo({ center: g.ref, zoom, bearing: az - 90, pitch: 0, padding: { top: PLAN_CSS_H * 0.9, bottom: 0, left: 0, right: 0 } });
@@ -282,8 +283,27 @@ function stipple() {
   for (let i = 0; i < 150; i++) { g.beginPath(); g.arc(rnd() * 64, rnd() * 64, 0.55 + rnd() * 0.5, 0, 7); g.fill(); }
   return c;
 }
-async function drawSection(s, exSetting) {
+// true-scale sheets: the drawing is laid out on the sheet in "logical" px (A3 width = 1800) and printed at 300 dpi
+const SHEETS = { A3: [420, 297], A2: [594, 420], A1: [841, 594] }, LPM = 1800 / 420, DPI_K = 300 / 25.4 / LPM;
+const SCALES = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+function sheetFor(L, scale, paper) {
+  const [pw, ph] = SHEETS[paper] || SHEETS.A3, outW = Math.round(pw * LPM), plotW = L * 1000 / scale * LPM, x0 = (outW - plotW) / 2;
+  return { pw, ph, outW, outH: Math.round(ph * LPM), plotW, x0, fits: x0 >= 70 };
+}
+async function drawSection(s, exSetting, opts = {}) {
   const g = geom(s), PS = window.pencilStyle, hand = !!(PS && PS.on()), sty = hand ? PS.name() : "clean", pencil = hand;
+  const scale = +opts.scale || 0, paper = opts.paper || "A3", eco = !!opts.eco, seasons = !!opts.seasons;
+  let OUT_W = 1800, PLOT_X0 = 150, PLOT_W = 1500, K = 1, sheet = null;
+  if (scale) {
+    sheet = sheetFor(g.L, scale, paper);
+    if (!sheet.fits) {
+      const ok = SCALES.find(sc => sheetFor(g.L, sc, paper).fits), maxL = (sheet.pw * LPM - 140) / LPM / 1000 * scale;
+      throw new Error(`at 1:${scale} this ${fmtLen(g.L)} cut is ${Math.round(g.L * 1000 / scale)} mm long, wider than ${paper} (${sheet.pw} mm). ` +
+        `Use ${ok ? "1:" + ok : "a smaller scale"}, a bigger sheet, or a cut up to ${fmtLen(maxL)} long.`);
+    }
+    OUT_W = sheet.outW; PLOT_W = sheet.plotW; PLOT_X0 = sheet.x0; K = DPI_K;
+  }
+  const FX = sheet ? Math.min(PLOT_X0, 110) : PLOT_X0;                    // left and right margin for the title and footer
   if (hand) await PS.ready();
   const PAPERC = hand ? PS.PAPER : "#fbfaf6", PRGB = hand ? PS.RGB : "251,250,246";
   // left end of the drawing = the end that puts the view direction "up" in the plan
@@ -293,7 +313,7 @@ async function drawSection(s, exSetting) {
   const pxM = z => 40075016.686 * Math.cos(g.ref[1] * Math.PI / 180) / (256 * 2 ** z);
   let TZ = 15; while (TZ > 5 && pxM(TZ) < g.L / N / 2) TZ--;
   for (let i = 0; i <= N; i++) pts.push([P[0] + (Q[0] - P[0]) * i / N, P[1] + (Q[1] - P[1]) * i / N]);
-  const [hs, plan] = await Promise.all([heights(pts, TZ), planStrip(s, P, Q).catch(() => null)]);
+  const [hs, plan] = await Promise.all([heights(pts, TZ), planStrip(s, P, Q, PLOT_W).catch(() => null)]);
   if (!hs.some(Number.isFinite)) throw new Error("no ground heights here (check the internet connection)");
   for (let i = 0; i <= N; i++) if (!Number.isFinite(hs[i])) hs[i] = hs[i - 1] ?? hs.find(Number.isFinite);
   const L = g.L, dist = i => L * i / N;
@@ -302,18 +322,32 @@ async function drawSection(s, exSetting) {
   const relief = Math.max(hi - lo, 0.01);
 
   // layout
-  const HEAD = 96, planTop = HEAD, planH = Math.round(PLAN_CSS_H * PR), cutY = planTop + Math.round(planH * 0.95);
-  const secTop = planTop + planH, skyH = 210, groundMaxRoom = 260, earth = 150, axisH = 46, FOOT = 120;
+  const HEAD = 96, planTop = HEAD, groundMaxRoom = 260, axisH = 46, FOOT = 120, seasonH = seasons ? 150 : 0;
+  let planH = Math.round(PLAN_CSS_H * PR), skyH = 210, earth = 150, room, H;
   const kh = PLOT_W / L;                                                   // px per metre along the cut
   let ex = exSetting;
-  if (!ex) { ex = 1; for (const e of [2, 3, 5, 10, 20]) if (relief * kh * e <= groundMaxRoom * 0.8) ex = e; }   // as tall as fits, up to ×20
-  const kv = kh * ex, room = Math.max(groundMaxRoom, Math.min(2400, relief * kv + 10));
-  const H = secTop + skyH + room + earth + axisH + FOOT;
+  if (sheet) ex = ex || 1;                                                 // a scale drawing: true heights unless asked otherwise
+  else if (!ex) { ex = 1; for (const e of [2, 3, 5, 10, 20]) if (relief * kh * e <= groundMaxRoom * 0.8) ex = e; }   // as tall as fits, up to ×20
+  const kv = kh * ex;
+  if (sheet) {
+    // share the sheet: the ground at its true size, then sky and as much plan as fits
+    earth = 110; room = relief * kv + 24;
+    const avail = sheet.outH - HEAD - axisH - FOOT - seasonH - earth;
+    planH = Math.round(Math.min(450, Math.max(110, (avail - room) * 0.55)));
+    skyH = avail - room - planH;
+    if (skyH < 60) { planH = Math.max(80, avail - room - 60); skyH = avail - room - planH; }
+    if (skyH < 30) throw new Error(`the ground rises ${(relief).toFixed(relief < 20 ? 1 : 0)} m along this cut${ex > 1 ? ` (×${ex})` : ""}, too tall for ${paper} at 1:${scale}. Try a smaller scale${ex > 1 ? " or heights ×1" : ""}.`);
+    H = sheet.outH;
+  } else {
+    room = Math.max(groundMaxRoom, Math.min(2400, relief * kv + 10));
+  }
+  const cutY = planTop + Math.round(planH * 0.95), secTop = planTop + planH;
+  if (!sheet) H = secTop + skyH + room + earth + axisH + FOOT + seasonH;
   const yHi = secTop + skyH + Math.max(0, (room - relief * kv) / 2) * 0.6;
   const X = d => PLOT_X0 + d * kh, Y = h => yHi + (hi - h) * kv, yDatum = Y(lo) + earth;
 
-  const out = document.createElement("canvas"); out.width = OUT_W; out.height = H;
-  const c = out.getContext("2d");
+  const out = document.createElement("canvas"); out.width = Math.round(OUT_W * K); out.height = Math.round(H * K);
+  const c = out.getContext("2d"); if (K !== 1) c.scale(K, K);
   // with a hand style, lettering is kept aside and written on top after the hand-drawn treatment, so it stays crisp
   const texts = [], fillText = c.fillText.bind(c);
   if (hand) c.fillText = (t, x, y) => texts.push({ t, x, y, font: c.font, fill: c.fillStyle, align: c.textAlign, base: c.textBaseline, m: c.getTransform(), a: c.globalAlpha });
@@ -322,15 +356,18 @@ async function drawSection(s, exSetting) {
 
   // heading
   c.fillStyle = "#1f2328"; c.font = font(700, 34); c.textBaseline = "alphabetic";
-  c.fillText(`SECTION ${s.label}–${s.label}`, PLOT_X0, 52);
+  c.fillText(`SECTION ${s.label}–${s.label}`, FX, 52);
   c.font = font(400, 17); c.fillStyle = "#5c6168";
   const place = (typeof lastPlace === "string" && lastPlace) ? lastPlace.split(",").slice(0, 2).join(",") + " · " : "";
   const m = g.ref, ll = `${Math.abs(m[1]).toFixed(5)}°${m[1] < 0 ? "S" : "N"}, ${Math.abs(m[0]).toFixed(5)}°${m[0] < 0 ? "W" : "E"}`;
   const look = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(((Math.atan2(g.look[0], g.look[1]) * 180 / Math.PI + 360) % 360) / 45) % 8];
-  c.fillText(`${place}${ll} · length ${fmtLen(L)} · looking ${look} · vertical scale ×${ex}`, PLOT_X0, 80);
+  c.fillText(`${place}${ll} · length ${fmtLen(L)} · looking ${look} · vertical scale ×${ex}`, FX, 80);
 
   // plan strip
-  c.save(); c.beginPath(); c.rect(0, planTop, OUT_W, planH); c.clip();
+  let pL = 0, pR = OUT_W;
+  if (plan) { const sc0 = PLOT_W / ((plan.q[0] - plan.p[0]) || 1);
+    pL = Math.max(0, PLOT_X0 - plan.p[0] * sc0); pR = Math.min(OUT_W, PLOT_X0 + PLOT_W + (plan.canvas.width - plan.q[0]) * sc0); }
+  c.save(); c.beginPath(); c.rect(pL, planTop, pR - pL, planH); c.clip();
   if (plan) {
     const [px, py] = plan.p, [qx] = plan.q, sc = PLOT_W / ((qx - px) || 1);
     c.translate(PLOT_X0, cutY); c.scale(sc, sc); c.translate(-px, -py);
@@ -339,9 +376,9 @@ async function drawSection(s, exSetting) {
   c.restore();
   // soften the plan edges into the paper
   const fade = (x0, x1) => { const gr = c.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, `rgba(${PRGB},1)`); gr.addColorStop(1, `rgba(${PRGB},0)`); c.fillStyle = gr; c.fillRect(Math.min(x0, x1), planTop, Math.abs(x1 - x0), planH); };
-  fade(0, PLOT_X0 * 0.55); fade(OUT_W, OUT_W - PLOT_X0 * 0.55);
+  fade(pL, pL + Math.max(20, Math.min(82, (PLOT_X0 - pL) * 0.55))); fade(pR, pR - Math.max(20, Math.min(82, (pR - PLOT_X0 - PLOT_W) * 0.55)));
   c.fillStyle = PAPERC; c.fillRect(0, cutY + 2, OUT_W, planTop + planH - cutY);
-  c.strokeStyle = "rgba(31,35,40,.25)"; c.lineWidth = 1; c.strokeRect(0.5, planTop + 0.5, OUT_W - 1, planH - 1);
+  c.strokeStyle = "rgba(31,35,40,.25)"; c.lineWidth = 1; c.strokeRect(pL + 0.5, planTop + 0.5, pR - pL - 1, planH - 1);
   // cut line with its section head and return tick
   c.fillStyle = `rgba(${PRGB},.75)`; c.fillRect(X(0), cutY - 3, X(L) - X(0), 6);
   c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(X(0), cutY); c.lineTo(X(L), cutY); c.stroke();
@@ -429,6 +466,36 @@ async function drawSection(s, exSetting) {
     c.strokeStyle = "#26282b"; c.lineWidth = 3.2; c.lineJoin = "round"; c.stroke(ground);
   }
 
+  // ecology layers (canopy, shrub, ground, soil), after the NSW Government Architect's "Biodiversity in place" layers
+  let ecoNote = "";
+  if (eco) {
+    const trueSize = 5 * kv >= 26;                                  // big enough to draw the layers at their real heights
+    const up = m => trueSize ? m * kv : ({ 0.5: 9, 5: 46, 20: 120 })[m];
+    const topCanopy = trueSize ? Math.min(20 * kv, Y(hi) - secTop - 12) : Math.min(120, Y(hi) - secTop - 12);
+    const rootD = trueSize ? Math.min(1 * kv, earth * 0.7) : 26;
+    if (!trueSize) ecoNote = " Ecology layers drawn larger than scale.";
+    const band = (a, b) => { const p = new Path2D(); p.moveTo(X(0), Y(hs[0]) - a); for (let i = 1; i <= N; i++) p.lineTo(X(dist(i)), Y(hs[i]) - a);
+      for (let i = N; i >= 0; i--) p.lineTo(X(dist(i)), Y(hs[i]) - b); p.closePath(); return p; };
+    const line = off => { const p = new Path2D(); p.moveTo(X(0), Y(hs[0]) - off); for (let i = 1; i <= N; i++) p.lineTo(X(dist(i)), Y(hs[i]) - off); return p; };
+    c.save(); c.beginPath(); c.rect(X(0), secTop, X(L) - X(0), yDatum - secTop); c.clip();
+    c.fillStyle = "rgba(96,150,86,.07)"; c.fill(band(up(5), topCanopy));
+    c.fillStyle = "rgba(150,178,92,.10)"; c.fill(band(up(0.5), up(5)));
+    c.fillStyle = "rgba(196,170,96,.13)"; c.fill(band(0, up(0.5)));
+    c.fillStyle = "rgba(120,86,52,.10)"; c.fill(band(-rootD, 0));
+    c.strokeStyle = "rgba(70,96,64,.55)"; c.lineWidth = 1.1; c.setLineDash([2, 5]);
+    for (const off of [up(0.5), up(5), topCanopy, -rootD]) c.stroke(line(off));
+    c.setLineDash([]); c.restore();
+    // labels, where the ground has no spot level nearby
+    const at = [0.36, 0.5, 0.64].map(f => Math.round(N * f)).sort((a, b) => Math.min(Math.abs(b - hiI), Math.abs(b - loI)) - Math.min(Math.abs(a - hiI), Math.abs(a - loI)))[0];
+    const lx = X(dist(at)), gy0 = Y(hs[at]);
+    const lab = (t, y, sub) => { c.font = font(700, 13); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#3f5a3a"; c.fillText(t, lx, y - (sub ? 7 : 0));
+      if (sub) { c.font = font(400, 11.5); c.fillStyle = "#5d6b58"; c.fillText(sub, lx, y + 8); } };
+    lab("Canopy layer", gy0 - (up(5) + topCanopy) / 2, trueSize ? "trees over 5 m" : "trees");
+    if (up(0.5) >= 14) { lab("Shrub / mid layer", gy0 - (up(0.5) + up(5)) / 2, "0.5–5 m: shelter for small birds"); lab("Ground layer", gy0 - up(0.5) / 2, "0–0.5 m"); }
+    else lab("Shrub / mid layer", gy0 - (up(0.5) + up(5)) / 2 - 4, "0.5–5 m · ground layer below 0.5 m");
+    lab("Soil layer", gy0 + rootD / 2 + 4, rootD >= 22 ? "roots and fungi" : "");
+  }
+
   // levels: ruler on the left with the contour levels
   c.font = font(400, 14); c.fillStyle = "#555"; c.strokeStyle = "rgba(31,35,40,.6)"; c.lineWidth = 1;
   const rx = PLOT_X0 - 34;
@@ -440,7 +507,8 @@ async function drawSection(s, exSetting) {
     c.beginPath(); c.moveTo(rx - 6, y); c.lineTo(rx, y); c.stroke();
     c.fillText((labStep < 1 ? v.toFixed(1) : Math.round(v)) + "", rx - 10, y);
   }
-  c.save(); c.translate(rx - 62, (Y(hi) + yDatum) / 2); c.rotate(-Math.PI / 2); c.textAlign = "center"; c.font = font(600, 13); c.fillText("RL (m AHD, approx.)", 0, 0); c.restore();
+  if (rx - 62 >= 10) { c.save(); c.translate(rx - 62, (Y(hi) + yDatum) / 2); c.rotate(-Math.PI / 2); c.textAlign = "center"; c.font = font(600, 13); c.fillText("RL (m AHD, approx.)", 0, 0); c.restore(); }
+  else { c.font = font(600, 12); c.textAlign = "right"; c.textBaseline = "alphabetic"; c.fillText("RL m", rx - 4, Y(hi) - 14); }   // tight sheet margin
   // spot levels at both ends, highest and lowest
   const spot = (i, txt, up) => { const x = X(dist(i)), y = Y(hs[i]);
     c.fillStyle = "#1f2328"; c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x - 5, y - 12); c.lineTo(x + 5, y - 12); c.fill();
@@ -459,32 +527,74 @@ async function drawSection(s, exSetting) {
   for (let d = 0; d <= L + 1e-9; d += dStep) { const x = X(d); c.beginPath(); c.moveTo(x, ay); c.lineTo(x, ay + 6); c.stroke(); c.fillText(fmtLen(d), x, ay + 9); }
   if ((L / dStep) % 1 > 0.25) { const x = X(L); c.beginPath(); c.moveTo(x, ay); c.lineTo(x, ay + 6); c.stroke(); }
 
+  // seasons: the sun at noon and the length of the day in each season, worked out from the latitude
+  if (seasons) {
+    const south = m[1] < 0, lat = m[1], sw = Math.max(Math.min(OUT_W - 2 * Math.max(PLOT_X0, 70), 1500), Math.min(PLOT_W, OUT_W - 140));
+    const sx0 = (OUT_W - sw) / 2, sy0 = H - FOOT - seasonH + 8, bh = seasonH - 22, bw = sw / 4;
+    const S = south ? [["Summer", "Dec–Feb", -23.44], ["Autumn", "Mar–May", 0], ["Winter", "Jun–Aug", 23.44], ["Spring", "Sep–Nov", 0]]
+                    : [["Winter", "Dec–Feb", -23.44], ["Spring", "Mar–May", 0], ["Summer", "Jun–Aug", 23.44], ["Autumn", "Sep–Nov", 0]];
+    const tint = { Summer: "rgba(240,190,120,.32)", Autumn: "rgba(214,150,96,.26)", Winter: "rgba(140,176,214,.30)", Spring: "rgba(150,196,120,.30)" };
+    S.forEach(([name, months, dec], i) => {
+      const bx = sx0 + i * bw, alt = Math.max(0, 90 - Math.abs(lat - dec));
+      const ct = -Math.tan(lat * Math.PI / 180) * Math.tan(dec * Math.PI / 180), day = ct <= -1 ? 24 : ct >= 1 ? 0 : 2 * Math.acos(ct) * 180 / Math.PI / 15;
+      c.fillStyle = tint[name]; c.fillRect(bx + 3, sy0, bw - 6, bh);
+      c.fillStyle = "#1f2328"; c.font = font(700, 15); c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillText(name, bx + 14, sy0 + 24);
+      c.font = font(400, 13); c.fillStyle = "#555"; c.fillText(months, bx + 14 + c.measureText(name).width * 1.25 + 10, sy0 + 24);
+      // a little sun diagram: the noon sun's height above the horizon
+      const ox = bx + bw - 62, oy = sy0 + bh - 16, r = 44, a = alt * Math.PI / 180, toEq = south ? -1 : 1;  // sun in the north when south of the equator
+      c.strokeStyle = "rgba(31,35,40,.55)"; c.lineWidth = 1; c.beginPath(); c.moveTo(ox - r - 6, oy); c.lineTo(ox + r + 6, oy); c.stroke();
+      c.setLineDash([3, 3]); c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + toEq * -Math.cos(a) * r, oy - Math.sin(a) * r); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "#e9a23b"; c.beginPath(); c.arc(ox + toEq * -Math.cos(a) * r, oy - Math.sin(a) * r, 6, 0, 7); c.fill();
+      c.font = font(400, 11); c.fillStyle = "#666"; c.textAlign = "center"; c.fillText(south ? "N" : "S", ox - toEq * (r + 2), oy + 13);
+      c.textAlign = "left"; c.font = font(400, 13); c.fillStyle = "#333";
+      c.fillText(`Noon sun ${Math.round(alt)}° up`, bx + 14, sy0 + 48); c.fillText(`${day.toFixed(1)} h of daylight`, bx + 14, sy0 + 67);
+      c.fillStyle = "#777"; c.font = font(400, 11.5); c.fillText("flowering · water · animals:", bx + 14, sy0 + 92); c.fillText("add your notes", bx + 14, sy0 + 107);
+    });
+  }
+
   // footer: scale bar, figures and credits
   const fy = H - FOOT + 18;
   c.fillStyle = "#1f2328"; c.fillRect(0, fy - 18, OUT_W, 1.5);
-  const barM = NICE.filter(v => v * kh <= 260).pop() || NICE[0], bw = barM * kh, bx = OUT_W - PLOT_X0 - bw;
+  const barM = NICE.filter(v => v * kh <= 260).pop() || NICE[0], bw = barM * kh, bx = OUT_W - FX - bw;
   c.fillRect(bx, fy + 10, bw / 2, 8); c.strokeStyle = "#1f2328"; c.strokeRect(bx, fy + 10, bw, 8);
   c.font = font(400, 13); c.textAlign = "center"; c.textBaseline = "top"; c.fillText("0", bx, fy + 24); c.fillText(fmtLen(barM), bx + bw, fy + 24);
-  c.textAlign = "right"; c.fillText(ex === 1 ? "Horizontal and vertical at the same scale" : `Horizontal scale as shown · heights ×${ex}`, OUT_W - PLOT_X0, fy + 44);
+  c.textAlign = "right"; c.fillText(ex === 1 ? "Horizontal and vertical at the same scale" : `Horizontal scale as shown · heights ×${ex}`, OUT_W - FX, fy + 44);
+  if (sheet) { c.font = font(700, 19); c.textAlign = "right"; c.textBaseline = "top"; c.fillStyle = "#1f2328"; c.fillText(`SCALE 1:${scale} @ ${paper}`, bx - 18, fy + 6); }
   // grades: over at least 15 m (the data is about 30 m apart, so steeper bits are smoothed)
   const win = Math.max(1, Math.round(N * Math.min(1, 15 / L)));
   let steep = 0; for (let i = win; i <= N; i += 1) steep = Math.max(steep, Math.abs(hs[i] - hs[i - win]) / (L * win / N));
   const avg = Math.abs(hs[N] - hs[0]) / L, pct = v => v < 0.001 ? "level" : v >= 0.5 ? `${Math.round(v * 100)}% (about ${Math.round(Math.atan(v) * 180 / Math.PI)}°)` : `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}% (1 in ${Math.round(1 / v)})`;
   c.textAlign = "left"; c.font = font(600, 15); c.fillStyle = "#1f2328";
-  c.fillText(`Lowest ${rl(lo)} · highest ${rl(hi)} · rise ${(hi - lo).toFixed(relief < 20 ? 1 : 0)} m · end to end ${pct(avg)} · steepest ${pct(steep)}`, PLOT_X0, fy + 6);
+  c.fillText(`Lowest ${rl(lo)} · highest ${rl(hi)} · rise ${(hi - lo).toFixed(relief < 20 ? 1 : 0)} m · end to end ${pct(avg)} · steepest ${pct(steep)}`, FX, fy + 6);
   c.font = font(400, 13); c.fillStyle = "#666";
-  c.fillText(`Projection lines drop from every ${step} m contour the cut crosses${fromMap ? " (the same contours as the plan)" : ""}. Plan above shows the land beyond the cut, looking ${look}.`, PLOT_X0, fy + 32);
-  c.fillText(`Ground from AWS Terrain Tiles (NASA SRTM, USGS, NGA and others), read about every ${fmtLen(Math.max(pxM(TZ), 30))}: indicative, not survey accurate.${L > 50000 ? " Earth's curve is not shown." : ""}`, PLOT_X0, fy + 52);
+  c.fillText(`Projection lines drop from every ${step} m contour the cut crosses${fromMap ? " (the same contours as the plan)" : ""}. Plan above shows the land beyond the cut, looking ${look}.`, FX, fy + 32);
+  c.fillText(`Ground from AWS Terrain Tiles (NASA SRTM, USGS, NGA and others), read about every ${fmtLen(Math.max(pxM(TZ), 30))}: indicative, not survey accurate.${L > 50000 ? " Earth's curve is not shown." : ""}${ecoNote}`, FX, fy + 52);
   const credit = [...document.querySelectorAll(".maplibregl-ctrl-attrib-inner")].map(e => e.textContent).join(" ").replace(/\s+/g, " ").trim();
-  c.font = font(400, 11.5); c.fillStyle = "#888"; c.fillText((credit.length > 210 ? credit.slice(0, 207) + "…" : credit), PLOT_X0, fy + 74);
+  c.font = font(400, 11.5); c.fillStyle = "#888"; c.fillText((credit.length > 210 ? credit.slice(0, 207) + "…" : credit), FX, fy + 74);
   if (hand) {
-    PS.pencilize(c, 0, 0, OUT_W, H, 1);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    PS.pencilize(c, 0, 0, out.width, out.height, K);
     c.save();
     for (const q of texts) { c.setTransform(q.m); c.font = q.font; c.textAlign = q.align; c.textBaseline = q.base; c.globalAlpha = q.a;
       c.strokeStyle = `rgba(${PRGB},.85)`; c.lineWidth = 3; c.lineJoin = "round"; c.strokeText(q.t, q.x, q.y); c.fillStyle = q.fill; fillText(q.t, q.x, q.y); }
     c.restore();
   }
-  return { canvas: out, ex };
+  return { canvas: out, ex, scale, paper };
+}
+
+// PNGs from a canvas carry no resolution, so InDesign and Photoshop would read them as 72 dpi:
+// write a pHYs chunk so a 300 dpi scale drawing is placed at its true size
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+async function withDpi(blob, dpi) {
+  const src = new Uint8Array(await blob.arrayBuffer()), ppm = Math.round(dpi / 0.0254);
+  const chunk = new Uint8Array(21), dv = new DataView(chunk.buffer);
+  dv.setUint32(0, 9); chunk.set([112, 72, 89, 115], 4);              // length 9, "pHYs"
+  dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;        // pixels per metre, unit = metre
+  dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+  const at = 8 + 25;                                                 // after the signature and the IHDR chunk
+  const out = new Uint8Array(src.length + 21); out.set(src.subarray(0, at)); out.set(chunk, at); out.set(src.subarray(at), at + 21);
+  return new Blob([out], { type: "image/png" });
 }
 
 // ---- a window for each section drawing ----
@@ -502,20 +612,32 @@ function openWindow(id) {
     el.innerHTML = `<header><b></b><label title="How much the heights are stretched">Heights <select class="sw-ex">
         <option value="0">Auto</option><option value="1">×1 true</option><option value="2">×2</option><option value="3">×3</option><option value="5">×5</option><option value="10">×10</option><option value="20">×20</option></select></label>
         <button class="sw-png" title="Save the drawing as a PNG">⬇ PNG</button><button class="sw-new" title="Open the drawing in a new window">⧉</button><button class="sw-x" title="Close">×</button></header>
+      <div class="sw-opts"><label title="Lay the drawing out at a true scale on a sheet, ready for InDesign or printing (saved at 300 dpi)">Scale <select class="sw-scale">
+        <option value="0">Fit (no scale)</option>${SCALES.map(v => `<option value="${v}">1:${v}</option>`).join("")}</select></label>
+        <select class="sw-paper" title="Sheet size (landscape)">${Object.keys(SHEETS).map(k => `<option>${k}</option>`).join("")}</select>
+        <label title="Canopy, shrub, ground and soil layers along the cut"><input type="checkbox" class="sw-eco"> Ecology layers</label>
+        <label title="A strip with each season's noon sun and daylight hours, with room for your notes"><input type="checkbox" class="sw-sea"> Seasons</label></div>
       <div class="sw-body"><div class="sw-msg">Drawing the section…</div><img alt=""></div>`;
     document.body.appendChild(el);
-    w = { el, ex: 0, url: null, busy: 0 }; wins.set(id, w);
+    let pref = {}; try { pref = JSON.parse(localStorage.getItem(KEY + "-view") || "{}"); } catch {}
+    w = { el, ex: 0, url: null, busy: 0, scale: 0, paper: pref.paper || "A3", eco: !!pref.eco, seasons: !!pref.seasons }; wins.set(id, w);
+    el.querySelector(".sw-paper").value = w.paper; el.querySelector(".sw-eco").checked = w.eco; el.querySelector(".sw-sea").checked = w.seasons;
+    const keep = () => { try { localStorage.setItem(KEY + "-view", JSON.stringify({ paper: w.paper, eco: w.eco, seasons: w.seasons })); } catch {} };
     el.querySelector(".sw-x").onclick = () => closeWindow(id);
     el.querySelector(".sw-ex").onchange = e => { w.ex = +e.target.value; refreshWindow(id); };
+    el.querySelector(".sw-scale").onchange = e => { w.scale = +e.target.value; refreshWindow(id); };
+    el.querySelector(".sw-paper").onchange = e => { w.paper = e.target.value; keep(); if (w.scale) refreshWindow(id); };
+    el.querySelector(".sw-eco").onchange = e => { w.eco = e.target.checked; keep(); refreshWindow(id); };
+    el.querySelector(".sw-sea").onchange = e => { w.seasons = e.target.checked; keep(); refreshWindow(id); };
     el.querySelector(".sw-png").onclick = () => { if (!w.blob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(w.blob);
-      a.download = `section-${s.label}-${s.label}-${new Date().toISOString().slice(0, 10)}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+      a.download = `section-${s.label}-${s.label}${w.scale ? `-1-${w.scale}-${w.paper}` : ""}-${new Date().toISOString().slice(0, 10)}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
     el.querySelector(".sw-new").onclick = () => { if (!w.dataUrl) return; const nw = window.open("", "_blank");
       if (!nw) return; nw.document.write(`<!doctype html><title>Section ${s.label}–${s.label}</title><body style="margin:0;background:#e9e7e1"><img src="${w.dataUrl}" style="display:block;max-width:100%;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.2)">`); nw.document.close(); };
     el.addEventListener("pointerdown", () => { document.querySelectorAll(".secwin").forEach(x => x.style.zIndex = 4); el.style.zIndex = 5; });
     // drag by the title bar
     const hd = el.querySelector("header");
     hd.addEventListener("pointerdown", e => {
-      if (e.target.closest("button,select,label")) return;
+      if (e.target.closest("button,select,label,input")) return;
       const sx = e.clientX - el.offsetLeft, sy = e.clientY - el.offsetTop; hd.setPointerCapture(e.pointerId);
       const mv = ev => { el.style.left = Math.max(-el.offsetWidth + 80, Math.min(window.innerWidth - 80, ev.clientX - sx)) + "px"; el.style.top = Math.max(0, Math.min(window.innerHeight - 40, ev.clientY - sy)) + "px"; };
       const up = () => { hd.removeEventListener("pointermove", mv); hd.removeEventListener("pointerup", up); };
@@ -532,13 +654,21 @@ async function refreshWindow(id) {
   w.el.querySelector("header b").textContent = `Section ${s.label}–${s.label} · ${fmtLen(geom(s).L)}`;
   msg.textContent = "Drawing the section…"; msg.style.display = "";
   try {
-    const { canvas, ex } = await drawSection(s, w.ex);
+    if (w.scale) msg.textContent = `Laying out the section at 1:${w.scale} on ${w.paper}…`;
+    const { canvas, ex } = await drawSection(s, w.ex, { scale: w.scale, paper: w.paper, eco: w.eco, seasons: w.seasons });
     if (n !== w.busy) return;
-    w.dataUrl = canvas.toDataURL("image/png");
-    w.blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    // the window shows a smaller copy; the PNG keeps the full size (300 dpi when drawn to scale)
+    let view = canvas;
+    if (canvas.width > 2000) { view = document.createElement("canvas"); view.width = 1800; view.height = Math.round(canvas.height * 1800 / canvas.width);
+      const vg = view.getContext("2d"); vg.imageSmoothingQuality = "high"; vg.drawImage(canvas, 0, 0, view.width, view.height); }
+    w.dataUrl = view.toDataURL("image/png");
+    let blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    if (w.scale) blob = await withDpi(blob, 300);
+    w.blob = blob;
     img.src = w.dataUrl; msg.style.display = "none";
-    const sel = w.el.querySelector(".sw-ex"); if (!w.ex) sel.options[0].textContent = `Auto (×${ex})`;
-  } catch (err) { if (n === w.busy) msg.textContent = "Couldn't draw this section: " + err.message; }
+    const sel = w.el.querySelector(".sw-ex"); sel.options[0].textContent = `Auto (×${ex})`;
+    w.el.querySelector(".sw-png").title = w.scale ? `Save at 1:${w.scale} on ${w.paper}, 300 dpi (${canvas.width} × ${canvas.height} px): place it in InDesign at 100%` : "Save the drawing as a PNG";
+  } catch (err) { if (n === w.busy) { msg.textContent = "Couldn't draw this section: " + err.message; img.removeAttribute("src"); w.blob = null; } }
 }
 
 // start
