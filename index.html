@@ -131,6 +131,11 @@
   body.st-pencil #map.still .maplibregl-canvas { filter:url(#fx-pencil); }
   body.st-watercolour #map.still .maplibregl-canvas { filter:url(#fx-watercolour); }
   body.st-markers #map.still .maplibregl-canvas { filter:url(#fx-markers); }
+  /* paper export */
+  .paper-opts { display:grid; grid-template-columns:1fr 1.3fr 1.5fr; gap:5px; margin-top:6px; }
+  .paper-opts select { padding:5px 3px; border:1px solid var(--line); border-radius:7px; font:inherit; font-size:12px; background:#fff; min-width:0; }
+  #printFrame { position:absolute; z-index:1; pointer-events:none; border:2px dashed #c8462f; box-shadow:0 0 0 9999px rgba(30,30,30,.18); border-radius:2px; }
+  #printFrame::after { content:attr(data-label); position:absolute; left:6px; top:6px; background:#c8462f; color:#fff; font-size:11.5px; font-weight:600; padding:2px 7px; border-radius:5px; white-space:nowrap; }
   /* my layers */
   #layersPanel { position:absolute; top:12px; right:56px; width:330px; max-height:calc(100% - 100px); overflow:auto; background:var(--card);
                  border-radius:12px; box-shadow:0 2px 14px rgba(0,0,0,.22); z-index:3; }
@@ -201,6 +206,7 @@
 <body>
 <div id="map"></div>
 <div id="paperGrain"></div>
+<div id="printFrame" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="fx-pencil" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="4" result="n"/>
@@ -336,8 +342,14 @@
         <option value="1">Screen size</option>
         <option value="2" selected>High-res (2×)</option>
         <option value="3">Print (3×)</option>
+        <option value="paper">On paper, to scale…</option>
       </select>
       <button class="btn" id="saveBtn">⬇ Save PNG</button>
+    </div>
+    <div id="paperOpts" class="paper-opts" hidden>
+      <select id="paperSize" title="Paper size"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select>
+      <select id="paperOrient" title="Orientation"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select>
+      <select id="paperScale" title="Scale"></select>
     </div>
     <div id="saveMsg">Saves exactly what you see, with scale bar, north arrow &amp; credits.</div>
     <p class="note">Drag to pan · scroll to zoom · right-drag (or Ctrl+drag) to tilt &amp; rotate in 3D. The page needs an internet connection: all map data streams live from the services credited bottom-right.</p>
@@ -758,11 +770,12 @@ map.on("mousemove", async e => {
   readout.innerHTML = `Elevation <b>${Math.round(h)} m</b> · ${ll}`;
 });
 </script>
-<script src="swot.js?v=10"></script>
+<script src="swot.js?v=14"></script>
 <script src="sections.js?v=13"></script>
 <script src="layers.js?v=10"></script>
 <script src="analysis.js?v=1"></script>
 <script src="styles.js?v=12"></script>
+<script src="export.js?v=14"></script>
 <script>
 // installable app (Windows, macOS, Linux, ChromeOS, Android)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");

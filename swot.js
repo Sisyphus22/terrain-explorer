@@ -837,7 +837,7 @@ function wrap(g, text, w) {
   for (const wd of words) { const t = cur ? cur + " " + wd : wd; if (g.measureText(t).width > w && cur) { lines.push(cur); cur = wd; } else cur = t; }
   if (cur) lines.push(cur); return lines;
 }
-window.swotCompose = function (img, mapH, u) {
+window.swotCompose = function (img, mapH, u, opts) {
   if (!swot.items.length && !swot.site) return img;
   const g0 = img.getContext("2d"), c = codes(), font = (wt, px) => `${wt} ${px * u}px "Segoe UI", Arial, sans-serif`;
   const inMap = p => p.x >= 0 && p.y >= 0 && p.x * u <= img.width && p.y * u <= mapH;
@@ -851,6 +851,7 @@ window.swotCompose = function (img, mapH, u) {
     g0.fillStyle = "#fff"; g0.font = font(700, 10.5); g0.textAlign = "center"; g0.textBaseline = "middle"; g0.fillText(c[it.id], p.x * u, p.y * u + 0.5 * u);
   }
   g0.textAlign = "left"; g0.textBaseline = "alphabetic";
+  if (opts && opts.pinsOnly) return img;                // a sheet at a fixed paper size: pins only, no side sheet
   const shown = k => swot.items.filter(i => i.cat === k && (i.text.trim() || i.lng != null));
   if (!ORDER.some(k => shown(k).length)) return img;
   // sheet layout: one column, or two (S+W | O+T) when one would be much taller than the map image

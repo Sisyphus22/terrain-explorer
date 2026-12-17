@@ -1,6 +1,6 @@
 // Caches the app itself so it opens fast; map data always comes live from the internet.
-const CACHE = "terrain-explorer-v13";
-const SHELL = ["./", "index.html", "swot.js?v=10", "sections.js?v=13", "analysis.js?v=1", "layers.js?v=10", "styles.js?v=12", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
+const CACHE = "terrain-explorer-v14";
+const SHELL = ["./", "index.html", "swot.js?v=14", "sections.js?v=13", "analysis.js?v=1", "layers.js?v=10", "styles.js?v=12", "export.js?v=14", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css",
   "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js",
   "https://unpkg.com/maplibre-contour@0.2.0/dist/index.min.js"];
