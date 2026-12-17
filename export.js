@@ -144,3 +144,137 @@ $("saveBtn").addEventListener("click", e => {
 
 updateFrame();
 })();
+
+// ---------- Export everything as one .osm file ----------
+// OpenStreetMap data for the area (from the Overpass API) plus your own layers, section cuts, SWOT pins and
+// contour lines, in one file for QGIS, JOSM, Blender, Rhino/Grasshopper and anything else that reads .osm.
+(() => {
+const $ = id => document.getElementById(id);
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
+const read = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+const f7 = v => (+v).toFixed(7);
+
+// the area: the print frame when saving on paper, otherwise what you see
+function area() {
+  if ($("saveScale").value === "paper" && !$("printFrame").hidden) {
+    const r = $("printFrame").getBoundingClientRect(), m = map.getCanvas().getBoundingClientRect();
+    const pts = [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]].map(([x, y]) => map.unproject([x - m.left, y - m.top]));
+    return { w: Math.min(...pts.map(p => p.lng)), e: Math.max(...pts.map(p => p.lng)), s: Math.min(...pts.map(p => p.lat)), n: Math.max(...pts.map(p => p.lat)), from: "the print frame" };
+  }
+  const b = map.getBounds();
+  return { w: b.getWest(), e: b.getEast(), s: b.getSouth(), n: b.getNorth(), from: "the map view" };
+}
+const km2 = a => (a.e - a.w) * 111.32 * Math.cos((a.n + a.s) / 2 * Math.PI / 180) * (a.n - a.s) * 110.57;
+
+async function overpass(a) {
+  const q = `[out:xml][timeout:120];(nwr(${f7(a.s)},${f7(a.w)},${f7(a.n)},${f7(a.e)}););(._;>;);out body;`;
+  let last;
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+      if (!r.ok) throw new Error("the map data server said " + r.status);
+      const t = await r.text(); if (!t.includes("<osm")) throw new Error("the map data server sent something unexpected"); return t;
+    } catch (err) { last = err; }
+  }
+  throw last || new Error("couldn't reach the map data servers");
+}
+
+// contour lines for the area, from the map's own contour tiles (turned on for a moment if they're off)
+async function contours(a) {
+  const ids = ["contours", "contour-labels"], was = ids.map(id => map.getLayoutProperty(id, "visibility"));
+  if (was[0] !== "visible") { ids.forEach(id => map.setLayoutProperty(id, "visibility", "visible")); await new Promise(r => { map.once("idle", r); setTimeout(r, 15000); }); }
+  const feats = map.querySourceFeatures("contours", { sourceLayer: "contours" });
+  if (was[0] !== "visible") ids.forEach((id, i) => map.setLayoutProperty(id, "visibility", was[i] || "none"));
+  const inside = p => p[0] >= a.w && p[0] <= a.e && p[1] >= a.s && p[1] <= a.n, out = [], seen = new Set();
+  for (const f of feats) {
+    const parts = f.geometry.type === "MultiLineString" ? f.geometry.coordinates : f.geometry.type === "LineString" ? [f.geometry.coordinates] : [];
+    for (const line of parts) {
+      // keep the runs of each line that fall inside the area
+      let run = [];
+      const flush = () => { if (run.length > 1) { const k = f.properties.ele + ":" + run[0].map(v => v.toFixed(6)).join(",") + ":" + run.length; if (!seen.has(k)) { seen.add(k); out.push({ ele: f.properties.ele, major: f.properties.level === 1, c: run }); } } run = []; };
+      for (const p of line) { if (inside(p)) run.push(p); else flush(); }
+      flush();
+    }
+  }
+  return out;
+}
+
+// your own work as OSM elements with negative ids (new objects, as JOSM expects)
+function mine(withContours, withMine) {
+  let id = 0; const nodes = [], ways = [];
+  const node = (ll, tags = {}) => { const n = --id; nodes.push(`  <node id="${n}" lat="${f7(ll[1])}" lon="${f7(ll[0])}" visible="true">${tagXml(tags)}</node>`); return n; };
+  const tagXml = t => Object.entries(t).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => `<tag k="${esc(k)}" v="${esc(v)}"/>`).join("");
+  const way = (coords, tags, closed) => {
+    if (coords.length < 2) return;
+    const refs = coords.map(c => node(c)); if (closed) refs.push(refs[0]);
+    ways.push(`  <way id="${--id}" visible="true">${refs.map(r => `<nd ref="${r}"/>`).join("")}${tagXml(tags)}</way>`);
+  };
+  let counts = { layers: 0, drawings: 0, cuts: 0, pins: 0, contours: 0 };
+  // tracing layers
+  const doc = withMine ? read("terrain-explorer-layers") : null;
+  for (const l of (doc && doc.layers) || []) {
+    if (!l.features.length) continue; counts.layers++;
+    for (const f of l.features) {
+      const tags = { name: l.name, "terrain_explorer": "layer", "terrain_explorer:layer": l.name, colour: l.color };
+      if (f.type === "shape") way(f.c, { ...tags, area: "yes" }, true);
+      else if (f.type === "line") way(f.c, { ...tags, "terrain_explorer:arrow": f.arrow ? "yes" : undefined }, false);
+      else if (f.type === "text") node(f.c[0], { ...tags, name: f.text, "terrain_explorer:label": "yes" });
+      counts.drawings++;
+    }
+  }
+  // section cuts
+  for (const s of (withMine && read("terrain-explorer-sections")) || []) {
+    way([s.a, s.b], { name: `Section ${s.label}–${s.label}`, "terrain_explorer": "section_cut", "terrain_explorer:look": s.flip ? "right" : "left" }, false);
+    counts.cuts++;
+  }
+  // SWOT pins and the site
+  const sw = withMine ? read("terrain-explorer-swot") : null, names = { S: "Strength", W: "Weakness", O: "Opportunity", T: "Threat" }, n = { S: 0, W: 0, O: 0, T: 0 };
+  if (sw && sw.site) { node([sw.site.lng, sw.site.lat], { name: "Site", "terrain_explorer": "site" }); counts.pins++; }
+  for (const it of (sw && sw.items) || []) {
+    const code = it.cat + (++n[it.cat]);
+    if (it.lng == null) continue;
+    node([it.lng, it.lat], { name: `${code} ${it.text || ""}`.trim(), "terrain_explorer": "swot", "swot:category": names[it.cat], note: it.text, source: it.source });
+    counts.pins++;
+  }
+  // contours
+  for (const c of withContours || []) { way(c.c, { contour: "elevation", ele: String(Math.round(c.ele * 10) / 10), "contour_ext": c.major ? "elevation_major" : "elevation_minor", source: "Terrain Explorer (AWS Terrain Tiles, about 30 m)" }, false); counts.contours++; }
+  return { nodes: nodes.join("\n"), ways: ways.join("\n"), counts };
+}
+
+$("osmBtn").addEventListener("click", () => whenReady(async () => {
+  const btn = $("osmBtn"), msg = $("osmMsg"), a = area(), size = km2(a);
+  if (map.getPitch() > 5) { msg.textContent = "Flatten the view first (right-drag down): a tilted view has no neat edges."; return; }
+  if ($("osmMap").checked && size > 25) { msg.textContent = `That's ${size.toFixed(0)} km², too big for one download of map data. Zoom in (25 km² or less), or untick "OpenStreetMap data".`; return; }
+  btn.disabled = true;
+  try {
+    let base = null;
+    if ($("osmMap").checked) { msg.textContent = `Downloading OpenStreetMap data for ${a.from} (${size < 1 ? (size * 100).toFixed(0) + " ha" : size.toFixed(1) + " km²"})…`; base = await overpass(a); }
+    msg.textContent = "Adding your layers…";
+    const cs = $("osmContours").checked ? await contours(a) : [];
+    const { nodes: myNodes, ways: myWays, counts: c } = mine(cs, $("osmMine").checked);
+    const bounds = `  <bounds minlat="${f7(a.s)}" minlon="${f7(a.w)}" maxlat="${f7(a.n)}" maxlon="${f7(a.e)}"/>`;
+    let out;
+    if (base) {
+      out = base.replace(/<meta [^>]*\/>\s*/, "").replace(/(<osm[^>]*>)/, `$1\n<!-- From Terrain Explorer: OpenStreetMap data (© OpenStreetMap contributors, ODbL) plus your own layers, tagged terrain_explorer=* -->`);
+      if (!/<bounds /.test(out)) out = out.replace(/(<osm[^>]*>[^\n]*\n(?:<!--[^\n]*-->\n)?)/, `$1${bounds}\n`);
+      // OSM files list nodes, then ways, then relations: put yours in the same order
+      const at = (re) => { const m = out.search(re); return m < 0 ? out.search(/<\/osm>/) : m; };
+      if (myNodes) { const i = at(/<(way|relation) /); out = out.slice(0, i) + myNodes + "\n" + out.slice(i); }
+      if (myWays) { const i = at(/<relation /); out = out.slice(0, i) + myWays + "\n" + out.slice(i); }
+    } else {
+      out = `<?xml version="1.0" encoding="UTF-8"?>\n<osm version="0.6" generator="Terrain Explorer">\n${bounds}\n${myNodes}\n${myWays}\n</osm>\n`;
+    }
+    const place = ((typeof lastPlace === "string" && lastPlace.split(",")[0]) || "site").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "site";
+    const name = `${place}-${new Date().toISOString().slice(0, 10)}.osm`;
+    const blob = new Blob([out], { type: "application/xml" }), link = document.createElement("a");
+    link.href = URL.createObjectURL(blob); link.download = name; document.body.appendChild(link); link.click(); setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 4000);
+    const parts = [];
+    if (base) parts.push("OpenStreetMap data");
+    { if (c.drawings) parts.push(`${c.drawings} drawing${c.drawings > 1 ? "s" : ""} from ${c.layers} layer${c.layers > 1 ? "s" : ""}`); if (c.cuts) parts.push(`${c.cuts} section cut${c.cuts > 1 ? "s" : ""}`); if (c.pins) parts.push(`${c.pins} SWOT pin${c.pins > 1 ? "s" : ""}`); }
+    if (cs.length) parts.push(`${cs.length} contour lines`);
+    msg.textContent = `Saved ${name} (${(blob.size / 1048576).toFixed(1)} MB) for ${a.from}: ${parts.join(", ") || "nothing to add"}.`;
+  } catch (err) { msg.textContent = "Couldn't export: " + err.message; }
+  finally { btn.disabled = false; }
+}));
+})();
