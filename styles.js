@@ -12,7 +12,7 @@ const STYLES = {
     paper: "#f2eee4", contour: "#6f6b64", rgb: "242,238,228",
     map: {
       landcover: { "fill-color": "#e8e4d9" }, landuse: { "fill-color": "#ebe7dc" },
-      park: { "fill-color": "#e2e0d3", "fill-outline-color": "#8f8b82" }, water: { "fill-color": "#dcdcd5" },
+      park: { "fill-color": "#e2e0d3", "fill-outline-color": "#8f8b82" }, water: { "fill-color": "#cdd8df" },
       rivers: { "line-color": "#6b6a66" }, bounds: { "line-color": "#9b978f" }, tracks: { "line-color": "#7b776f" },
       "road-casing": { "line-color": "#5a5752" }, "road-fill": { "line-color": "#f2eee4" }, runways: { "line-color": "#bdb9b0" },
       rail: { "line-color": "#5f5c57" }, "rail-dash": { "line-color": "#f2eee4" },
@@ -69,7 +69,7 @@ Object.assign(STYLES, {
   blue: G("#e1e9f8", "#7fa4cd", "#0f3049", "#245f87", ["#0f3049", "#4c86b5", "#e1e9f8"],
     { green: "#d5e1f4", use: "#dce6f7", park: "#c9d9f0", parkL: "#8fb0d4", water: "#b5c9e5", river: "#4c86b5", track: "#4c86b5", roadL: "#4c86b5", road: "#ffffff", bld: "#4c86b5", shade: "#245f87" }),
   dusk: G("#54454a", "#e6dfdc", "#fbf6f3", "#ffffff", ["#fbf6f3", "#a9cf74", "#54454a"],
-    { green: "#4b4a42", use: "#5a4a4e", park: "#3b5743", parkL: "#889a73", water: "#7d6b5f", river: "#a9d3d9", track: "#c5de8e", roadL: "#efe6e0", road: "#6b585e", bld: "#93b26c", shade: "#2b2024" }),
+    { green: "#4b4a42", use: "#5a4a4e", park: "#3b5743", parkL: "#889a73", water: "#486672", river: "#a9d3d9", track: "#c5de8e", roadL: "#efe6e0", road: "#6b585e", bld: "#93b26c", shade: "#2b2024" }),
   pink: G("#e6ece6", "#a9bd2c", "#47233f", "#e0328c", ["#47233f", "#cf5b9b", "#e6ece6"],
     { green: "#d2e4d0", use: "#e2ecf4", park: "#c0dcbc", parkL: "#64b878", water: "#d0e0fa", river: "#7ea4dd", track: "#e0328c", roadL: "#d879ac", road: "#ffffff", bld: "#e6c1d6", shade: "#844b70" }),
 });

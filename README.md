@@ -30,6 +30,7 @@ To uninstall: open the app → the **⋯** menu in its title bar → **Uninstall
   - **☀ Sun on slopes:** which way the ground faces, so which slopes get the most sun (north-facing in the southern hemisphere), morning or hot afternoon sun, and the shady, damp side.
   - Each has a key in the panel and on the saved PNG, and shows in section plan strips.
 - **Section cuts:** set a length (1 m to 500 km, from a garden bed to a mountain range), click **✂ Place a section cut**, then click the terrain. A section sign drops there (a split-circle section head at one end, a return tick at the other, both pointing the way you look). Drag its ends to turn or stretch it, its middle to move it, or type a length and direction. Each cut opens its own drawing: the plan beyond the cut on top, projection lines dropping from every contour it crosses, and the ground profile below with grass, dotted earth, levels, spot heights, slopes and a scale. Change the height stretch, save it as a PNG or open it in its own window.
+- **Water in sections:** seas, lakes, rivers and creeks are drawn blue, down to the bed, with no plants over them. Sea depths (and the Great Lakes, Baikal and the Caspian) come from NOAA's world depth map, about every 460 m, not for boating or diving. Where nobody has mapped the depth, type the deepest point in the section window and it is drawn as a simple bowl.
   - **Scale:** pick 1:20 to 1:10 000 and a sheet (A3, A2 or A1 landscape). The drawing is laid out at true size and saved at 300 dpi, so it places in InDesign at 100% and measures right with a ruler. If the cut is too long for the sheet at that scale, it says which scale or length will fit.
   - **Ecology layers:** canopy, shrub / mid layer (0.5–5 m), ground layer and soil layer drawn along the ground, at their real heights when the scale allows.
   - **Seasons:** a strip with each season's noon sun height and hours of daylight for the site, with room for notes on flowering, water and animals.
@@ -55,6 +56,7 @@ To uninstall: open the app → the **⋯** menu in its title bar → **Uninstall
 - Roads, rivers, buildings and names: © **OpenStreetMap** contributors, via **OpenFreeMap** / OpenMapTiles.
 - NSW imagery and maps: © **Spatial Services NSW** (DCS), CC BY 4.0.
 - Place search: Esri World Geocoder, with Photon (komoot) as the fallback.
+- Water depth in sections: **NOAA NCEI** global DEM mosaic (GEBCO and others).
 - Terrax buildings: **Overture Maps Foundation** (OpenStreetMap contributors, Microsoft ML Buildings and others). Wind: ERA5 via **Open-Meteo**. 3D: three.js.
 - Map rendering: MapLibre GL JS and maplibre-contour.
 - Auto SWOT: climate and fire weather from ERA5 via **Open-Meteo** (archive and CMIP6 climate APIs); soil from **ISRIC SoilGrids**; species records from **GBIF.org** with IUCN Red List categories; introduced species from the **Global Register of Introduced and Invasive Species (GRIIS)** via GBIF; earthquakes from the **USGS** catalogue; roads, water, towns and protected areas from **OpenStreetMap** via the Overpass API; place names from the Esri World Geocoder.

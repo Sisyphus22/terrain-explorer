@@ -204,7 +204,8 @@
   .secwin header .sw-x { border:0; background:none; font-size:20px; line-height:1; color:var(--muted); padding:0 4px; }
   .secwin .sw-opts { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:6px 10px; border-bottom:1px solid var(--line); background:#fdfcfa; font-size:12px; }
   .secwin .sw-opts select { padding:3px; border:1px solid #d5d2cc; border-radius:6px; font:inherit; background:#fff; }
-  .secwin .sw-opts label { display:flex; align-items:center; gap:4px; cursor:pointer; }
+  .secwin .sw-opts label[hidden] { display:none; }
+  .secwin .sw-opts label:not([hidden]) { display:flex; align-items:center; gap:4px; cursor:pointer; }
   .sw-body { overflow:auto; flex:1; background:#fbfaf6; position:relative; }
   .sw-body img { display:block; width:100%; height:auto; }
   .sw-msg { padding:30px; color:var(--muted); text-align:center; }
@@ -807,10 +808,10 @@ map.on("mousemove", async e => {
 });
 </script>
 <script src="swot.js?v=14"></script>
-<script src="sections.js?v=16"></script>
+<script src="sections.js?v=17"></script>
 <script src="layers.js?v=10"></script>
 <script src="analysis.js?v=1"></script>
-<script src="styles.js?v=16"></script>
+<script src="styles.js?v=17"></script>
 <script src="export.js?v=16"></script>
 <script src="terrax.js?v=16"></script>
 <script>
