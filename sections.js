@@ -47,10 +47,10 @@ function signFeatures() {
 }
 const RED = "#c8462f", INK = "#1b1d20";
 // draws the section head pointing up, centred on the end of the cut (cx, cy), circle radius r
-function drawHead(c, cx, cy, r, label, fill = INK) {
+function drawHead(c, cx, cy, r, label, fill = INK, bg = "#fff") {
   c.save(); c.translate(cx, cy);
   c.fillStyle = fill; c.beginPath(); c.moveTo(-r * 1.62, 0); c.lineTo(0, -r * 1.7); c.lineTo(r * 1.62, 0); c.closePath(); c.fill();
-  c.fillStyle = "#fff"; c.strokeStyle = fill; c.lineWidth = Math.max(1.5, r * 0.11);
+  c.fillStyle = bg; c.strokeStyle = fill; c.lineWidth = Math.max(1.5, r * 0.11);
   c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill(); c.stroke();
   c.beginPath(); c.moveTo(-r * 1.62, 0); c.lineTo(r * 1.62, 0); c.stroke();
   if (label) { c.fillStyle = fill; c.font = `700 ${Math.round(r * 0.78)}px "Segoe UI", Arial, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(label, 0, -r * 0.44); }
@@ -305,7 +305,8 @@ async function drawSection(s, exSetting, opts = {}) {
   }
   const FX = sheet ? Math.min(PLOT_X0, 110) : PLOT_X0;                    // left and right margin for the title and footer
   if (hand) await PS.ready();
-  const PAPERC = hand ? PS.PAPER : "#fbfaf6", PRGB = hand ? PS.RGB : "251,250,246";
+  const GS = PS && PS.graphic ? PS.graphic() : null;
+  const PAPERC = hand ? PS.PAPER : GS ? "#ffffff" : "#fbfaf6", PRGB = hand ? PS.RGB : GS ? "255,255,255" : "251,250,246";
   // left end of the drawing = the end that puts the view direction "up" in the plan
   const [P, Q] = ends(s);
   const N = g.L > 5000 ? 1200 : 600, pts = [];
@@ -363,10 +364,11 @@ async function drawSection(s, exSetting, opts = {}) {
   const look = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(((Math.atan2(g.look[0], g.look[1]) * 180 / Math.PI + 360) % 360) / 45) % 8];
   c.fillText(`${place}${ll} · length ${fmtLen(L)} · looking ${look} · vertical scale ×${ex}`, FX, 80);
 
-  // plan strip
+  // plan strip (drawn again at the end in the graphic colour sets, which recolour the rest of the sheet)
   let pL = 0, pR = OUT_W;
   if (plan) { const sc0 = PLOT_W / ((plan.q[0] - plan.p[0]) || 1);
     pL = Math.max(0, PLOT_X0 - plan.p[0] * sc0); pR = Math.min(OUT_W, PLOT_X0 + PLOT_W + (plan.canvas.width - plan.q[0]) * sc0); }
+  const drawPlan = (PAPERC, PRGB, ink, bg) => {
   c.save(); c.beginPath(); c.rect(pL, planTop, pR - pL, planH); c.clip();
   if (plan) {
     const [px, py] = plan.p, [qx] = plan.q, sc = PLOT_W / ((qx - px) || 1);
@@ -381,8 +383,10 @@ async function drawSection(s, exSetting, opts = {}) {
   c.strokeStyle = "rgba(31,35,40,.25)"; c.lineWidth = 1; c.strokeRect(pL + 0.5, planTop + 0.5, pR - pL - 1, planH - 1);
   // cut line with its section head and return tick
   c.fillStyle = `rgba(${PRGB},.75)`; c.fillRect(X(0), cutY - 3, X(L) - X(0), 6);
-  c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(X(0), cutY); c.lineTo(X(L), cutY); c.stroke();
-  drawHead(c, X(0), cutY, 22, s.label); drawTick(c, X(L) + 2.5, cutY, 34, 5);
+  c.strokeStyle = ink; c.lineWidth = 3; c.beginPath(); c.moveTo(X(0), cutY); c.lineTo(X(L), cutY); c.stroke();
+  drawHead(c, X(0), cutY, 22, s.label, ink, bg); drawTick(c, X(L) + 2.5, cutY, 34, 5, ink);
+  };
+  drawPlan(PAPERC, PRGB, INK, "#fff");
   c.textAlign = "left"; c.textBaseline = "alphabetic";
 
   // contour crossings: same interval as the map's contours when that gives enough lines, else finer
@@ -578,6 +582,10 @@ async function drawSection(s, exSetting, opts = {}) {
     for (const q of texts) { c.setTransform(q.m); c.font = q.font; c.textAlign = q.align; c.textBaseline = q.base; c.globalAlpha = q.a;
       c.strokeStyle = `rgba(${PRGB},.85)`; c.lineWidth = 3; c.lineJoin = "round"; c.strokeText(q.t, q.x, q.y); c.fillStyle = q.fill; fillText(q.t, q.x, q.y); }
     c.restore();
+  }
+  if (GS) {
+    PS.tone(c, 0, 0, out.width, out.height);
+    c.save(); c.beginPath(); c.rect(0, planTop - 1, OUT_W, planH + 24); c.clip(); drawPlan(GS.paper, GS.rgb, GS.ink, GS.paper); c.restore();
   }
   return { canvas: out, ex, scale, paper };
 }

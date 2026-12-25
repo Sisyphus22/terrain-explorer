@@ -1,4 +1,4 @@
-// ---------- Drawing styles: Clean, Pencil sketch, Watercolour, Markers ----------
+// ---------- Drawing styles: Clean, Pencil sketch, Watercolour, Markers, and the graphic colour sets ----------
 // Each hand style recolours the live map and, when the map is still, gives it a loose hand-drawn wobble.
 // Saved PNGs and section drawings get the full treatment: wobble, doubled strokes, washes or marker streaks,
 // paper grain and handwritten lettering. Your own layers keep their colours.
@@ -51,6 +51,29 @@ const STYLES = {
     fx: { amp: 1.4, cell: 28, ghost: [1.1, 1.1], grain: 0.55, streaks: 0.2 },
   },
 };
+// graphic colour sets: crisp (no hand-drawn wobble), dashed contours, one family of colours.
+// tone = what black, mid grey and white become when a white drawing is recoloured. Terrax uses the same colours.
+const G = (paper, contour, ink, line, tone, m) => ({ graphic: true, paper, contour, label: ink, ink, line, tone,
+  rgb: [1, 3, 5].map(i => parseInt(paper.slice(i, i + 2), 16)).join(","),
+  map: {
+    landcover: { "fill-color": m.green }, landuse: { "fill-color": m.use }, park: { "fill-color": m.park, "fill-outline-color": m.parkL }, water: { "fill-color": m.water },
+    rivers: { "line-color": m.river }, bounds: { "line-color": m.river }, tracks: { "line-color": m.track },
+    "road-casing": { "line-color": m.roadL }, "road-fill": { "line-color": m.road }, runways: { "line-color": m.roadL }, rail: { "line-color": line }, "rail-dash": { "line-color": paper },
+    buildings: { "fill-color": m.bld, "fill-outline-color": line }, buildings3d: { "fill-extrusion-color": m.bld },
+    contours: { "line-dasharray": [4, 2.4] }, "relief-live": { "hillshade-shadow-color": m.shade, "hillshade-accent-color": m.shade },
+  },
+  raster: { "raster-saturation": -1, "raster-contrast": 0.05 } });
+Object.assign(STYLES, {
+  ink: G("#fcfcfc", "#212121", "#141414", "#0d0d0d", ["#141414", "#838384", "#fcfcfc"],
+    { green: "#f3f3f3", use: "#f7f7f7", park: "#ececed", parkL: "#aaaaaa", water: "#dfe3e5", river: "#4a4b4c", track: "#575858", roadL: "#575858", road: "#ffffff", bld: "#d9d9da", shade: "#575858" }),
+  blue: G("#e1e9f8", "#7fa4cd", "#0f3049", "#245f87", ["#0f3049", "#4c86b5", "#e1e9f8"],
+    { green: "#d5e1f4", use: "#dce6f7", park: "#c9d9f0", parkL: "#8fb0d4", water: "#b5c9e5", river: "#4c86b5", track: "#4c86b5", roadL: "#4c86b5", road: "#ffffff", bld: "#4c86b5", shade: "#245f87" }),
+  dusk: G("#54454a", "#e6dfdc", "#fbf6f3", "#ffffff", ["#fbf6f3", "#a9cf74", "#54454a"],
+    { green: "#4b4a42", use: "#5a4a4e", park: "#3b5743", parkL: "#889a73", water: "#7d6b5f", river: "#a9d3d9", track: "#c5de8e", roadL: "#efe6e0", road: "#6b585e", bld: "#93b26c", shade: "#2b2024" }),
+  pink: G("#e6ece6", "#a9bd2c", "#47233f", "#e0328c", ["#47233f", "#cf5b9b", "#e6ece6"],
+    { green: "#d2e4d0", use: "#e2ecf4", park: "#c0dcbc", parkL: "#64b878", water: "#d0e0fa", river: "#7ea4dd", track: "#e0328c", roadL: "#d879ac", road: "#ffffff", bld: "#e6c1d6", shade: "#844b70" }),
+});
+STYLES.dusk.map["relief-esri"] = { "raster-brightness-max": 0.36 };   // the shading picture is white, which would wash out the dark paper
 const LABELS = ["river-names", "water-names", "road-names", "poi", "peaks", "places"];
 
 let style = "clean";
@@ -137,8 +160,20 @@ function texture(ctx, kind, x, y, w, h, alpha, u, mode = "multiply") {
   const pat = ctx.createPattern(tile(kind), "repeat"); if (pat.setTransform && u !== 1) pat.setTransform(new DOMMatrix().scale(u));
   ctx.fillStyle = pat; ctx.fillRect(x, y, w, h); ctx.restore();
 }
+// recolour a drawing made in black on white into the current colour set
+function toneCanvas(ctx, x, y, w, h) {
+  const S = STYLES[style]; if (!S || !S.graphic) return;
+  const st = S.tone.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))), lut = new Uint8ClampedArray(768);
+  for (let i = 0; i < 256; i++) { const t = i / 127.5, k = t < 1 ? 0 : 1, f = t - k; for (let j = 0; j < 3; j++) lut[i * 3 + j] = st[k][j] + (st[k + 1][j] - st[k][j]) * f; }
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  for (let y0 = y; y0 < y + h; y0 += 512) {                       // in bands, so big sheets don't run out of memory
+    const hh = Math.min(512, y + h - y0), im = ctx.getImageData(x, y0, w, hh), p = im.data;
+    for (let i = 0; i < p.length; i += 4) { const l = Math.min(255, Math.round(0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2])) * 3; p[i] = lut[l]; p[i + 1] = lut[l + 1]; p[i + 2] = lut[l + 2]; }
+    ctx.putImageData(im, x, y0);
+  }
+}
 function handDraw(ctx, x, y, w, h, u = 1, name = style) {
-  const S = STYLES[name]; if (!S) return;
+  const S = STYLES[name]; if (!S || S.graphic) return;
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (w < 2 || h < 2) return;
   const f = S.fx;
   wobble(ctx, x, y, w, h, f.amp * u, Math.max(8, Math.round(f.cell * u)));
@@ -165,9 +200,9 @@ map.on("idle", () => mapEl.classList.add("still"));
 function apply() {
   const S = STYLES[style];
   document.body.classList.remove("st-pencil", "st-watercolour", "st-markers");
-  if (S) document.body.classList.add("st-" + style);
-  document.querySelectorAll("#styleChoice button").forEach(b => b.classList.toggle("on", b.dataset.s === style));
-  document.getElementById("paperGrain").style.backgroundImage = S ? `url(${tile("paper").toDataURL()})` : "";
+  if (S && !S.graphic) document.body.classList.add("st-" + style);
+  document.querySelectorAll("#styleChoice button, #styleChoice2 button").forEach(b => b.classList.toggle("on", b.dataset.s === style));
+  document.getElementById("paperGrain").style.backgroundImage = S && !S.graphic ? `url(${tile("paper").toDataURL()})` : "";
   whenReady(() => {
     const want = {};
     for (const n of Object.keys(STYLES)) {          // every property any style touches, so switching styles restores cleanly
@@ -191,7 +226,7 @@ function apply() {
   });
   if (window.sectionCuts && window.sectionCuts.refreshAll) window.sectionCuts.refreshAll();
 }
-document.querySelectorAll("#styleChoice button").forEach(b => b.addEventListener("click", () => {
+document.querySelectorAll("#styleChoice button, #styleChoice2 button").forEach(b => b.addEventListener("click", () => {
   style = b.dataset.s; try { localStorage.setItem(KEY, style); } catch {} apply();
 }));
 const fontReady = () => document.fonts ? document.fonts.load(`20px 'Architects Daughter'`).catch(() => {}) : Promise.resolve();
@@ -199,7 +234,7 @@ fontReady();
 apply();
 
 window.pencilStyle = {
-  on: () => !!STYLES[style], name: () => style, ready: fontReady, HAND,
+  on: () => !!STYLES[style] && !STYLES[style].graphic, graphic: () => STYLES[style] && STYLES[style].graphic ? STYLES[style] : null, tone: toneCanvas, name: () => style, ready: fontReady, HAND,
   get PAPER() { return (STYLES[style] || {}).paper || "#fff"; },
   get RGB() { return (STYLES[style] || {}).rgb || "255,255,255"; },
   pencilize: (ctx, x, y, w, h, u) => handDraw(ctx, x, y, w, h, u),

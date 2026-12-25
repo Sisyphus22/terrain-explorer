@@ -28,7 +28,7 @@
   #panel.min .body { display:none; }
   .body { padding:4px 14px 12px; }
   .search { display:flex; gap:6px; margin:10px 0 4px; }
-  .search input { flex:1; padding:7px 9px; border:1px solid #d5d2cc; border-radius:7px; font:inherit; }
+  .search input { flex:1; min-width:0; padding:7px 9px; border:1px solid #d5d2cc; border-radius:7px; font:inherit; }
   .search button, .btn { padding:6px 10px; border:1px solid #d5d2cc; background:#fff; border-radius:7px; cursor:pointer; font:inherit; }
   .search button { background:var(--accent); border-color:var(--accent); color:#fff; }
   #searchMsg { color:var(--muted); font-size:11px; min-height:14px; }
@@ -124,10 +124,12 @@
   /* drawing style */
   .seg { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
   .seg button { padding:6px 7px; border:1px solid var(--line); border-radius:7px; background:#fff; cursor:pointer; font:inherit; font-size:12px; }
+  .seg.four { grid-template-columns:repeat(4,1fr); margin-top:5px; } .seg.four button { padding:3px 2px 5px; font-size:11.5px; }
+  .seg.four i { display:block; height:20px; border-radius:4px; margin:0 1px 3px; border:1px solid rgba(0,0,0,.12); }
   .seg button.on { border-color:var(--accent); background:#eef4fb; font-weight:600; }
   #paperGrain { position:absolute; inset:0; pointer-events:none; z-index:1; mix-blend-mode:multiply; opacity:0; transition:opacity .3s; background-size:384px 384px; }
   body.st-pencil #paperGrain, body.st-watercolour #paperGrain { opacity:.85; } body.st-markers #paperGrain { opacity:.45; }
-  .seg button.on:not([data-s="clean"]) { font-family:'Architects Daughter', 'Segoe UI', sans-serif; }
+  #styleChoice button.on:not([data-s="clean"]) { font-family:'Architects Daughter', 'Segoe UI', sans-serif; }
   body.st-pencil #map.still .maplibregl-canvas { filter:url(#fx-pencil); }
   body.st-watercolour #map.still .maplibregl-canvas { filter:url(#fx-watercolour); }
   body.st-markers #map.still .maplibregl-canvas { filter:url(#fx-markers); }
@@ -140,6 +142,10 @@
   .paper-opts select { padding:5px 3px; border:1px solid var(--line); border-radius:7px; font:inherit; font-size:12px; background:#fff; min-width:0; }
   #printFrame { position:absolute; z-index:1; pointer-events:none; border:2px dashed #c8462f; box-shadow:0 0 0 9999px rgba(30,30,30,.18); border-radius:2px; }
   #printFrame::after { content:attr(data-label); position:absolute; left:6px; top:6px; background:#c8462f; color:#fff; font-size:11.5px; font-weight:600; padding:2px 7px; border-radius:5px; white-space:nowrap; }
+  #terraxFrame { position:absolute; z-index:1; pointer-events:none; border:3px solid #f2b705; box-shadow:0 0 0 9999px rgba(30,30,30,.22); }
+  #terraxPop { position:fixed; inset:0; z-index:50; background:rgba(25,28,32,.55); padding:18px; }
+  #terraxPop[hidden] { display:none; } #terraxPop iframe { width:100%; height:100%; border:0; border-radius:12px; background:#e6e9ea; box-shadow:0 10px 50px rgba(0,0,0,.45); }
+  @media (max-width:700px) { #terraxPop { padding:0; } #terraxPop iframe { border-radius:0; } }
   /* my layers */
   #layersPanel { position:absolute; top:12px; right:56px; width:330px; max-height:calc(100% - 100px); overflow:auto; background:var(--card);
                  border-radius:12px; box-shadow:0 2px 14px rgba(0,0,0,.22); z-index:3; }
@@ -211,6 +217,8 @@
 <div id="map"></div>
 <div id="paperGrain"></div>
 <div id="printFrame" hidden></div>
+<div id="terraxFrame" hidden></div>
+<div id="terraxPop" role="dialog" aria-label="Terrax" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="fx-pencil" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="4" result="n"/>
@@ -246,7 +254,21 @@
       <button data-s="watercolour" title="Soft watercolour washes with sepia pen lines">🎨 Watercolour</button>
       <button data-s="markers" title="Bold marker colours with black fineliner">🖍 Markers</button>
     </div>
+    <div class="seg four" id="styleChoice2">
+      <button data-s="ink" title="Black ink on white, dashed contours"><i style="background:linear-gradient(160deg,#fff 0 38%,#a3a4a5 38% 62%,#0d0d0d 62%)"></i>Ink</button>
+      <button data-s="blue" title="All in blues"><i style="background:linear-gradient(160deg,#dbe6f7 0 38%,#4c86b5 38% 62%,#0f3049 62%)"></i>Blue</button>
+      <button data-s="dusk" title="Plum paper, green and white"><i style="background:linear-gradient(160deg,#5a4246 0 38%,#93b26c 38% 62%,#3b5743 62%)"></i>Dusk</button>
+      <button data-s="pink" title="Mint paper, pink and lime"><i style="background:linear-gradient(160deg,#dbe8e2 0 38%,#f0bfdb 38% 62%,#e0328c 62%)"></i>Pink</button>
+    </div>
     <div class="hint" style="margin-top:3px">Hand styles go loose when the map is still, and fully hand-drawn in saved PNGs and section drawings.</div>
+
+    <h2>Terrax</h2>
+    <button class="btn wide" id="terraxBtn" title="Lift this piece of land out of the map and explode it into layers">Explode a piece of land</button>
+    <div id="terraxOpts" hidden>
+      <div class="slider" style="padding-left:0"><span>Size</span><input id="terraxKm" type="range" min="0" max="100" aria-label="Size of the square"><b id="terraxKmTxt"></b></div>
+      <div class="save"><button class="btn" id="terraxGo" style="flex:1">Explode this square</button><button class="btn" id="terraxNo" style="background:#fff;color:inherit;border-color:#d5d2cc">Cancel</button></div>
+      <div class="hint">Move the map until the land you want is in the yellow square.</div>
+    </div>
 
     <h2>Base map</h2>
     <div class="base" id="baseChoices">
@@ -739,6 +761,7 @@ document.getElementById("saveBtn").addEventListener("click", () => whenReady(asy
     g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(8 * u, 10 * u); g.lineTo(0, 5 * u); g.closePath(); g.fillStyle = "#1f2328"; g.fill();
     g.beginPath(); g.moveTo(0, -20 * u); g.lineTo(-8 * u, 10 * u); g.lineTo(0, 5 * u); g.closePath(); g.fillStyle = "#fff"; g.fill(); g.stroke();
     g.font = font(700, 11); g.fillStyle = "#1f2328"; g.fillText("N", 0, -24 * u); g.restore(); g.textAlign = "left";
+    if (window.pencilStyle && window.pencilStyle.graphic()) window.pencilStyle.tone(g, 0, H, W, foot);
     let final = window.swotCompose && document.getElementById("swotOnImage").checked ? window.swotCompose(out, H, u) : out;
     if (window.analysisCompose) final = window.analysisCompose(final, H, u);
     if (window.layersCompose) final = window.layersCompose(final, H, u);
@@ -784,11 +807,12 @@ map.on("mousemove", async e => {
 });
 </script>
 <script src="swot.js?v=14"></script>
-<script src="sections.js?v=13"></script>
+<script src="sections.js?v=16"></script>
 <script src="layers.js?v=10"></script>
 <script src="analysis.js?v=1"></script>
-<script src="styles.js?v=12"></script>
-<script src="export.js?v=15"></script>
+<script src="styles.js?v=16"></script>
+<script src="export.js?v=16"></script>
+<script src="terrax.js?v=16"></script>
 <script>
 // installable app (Windows, macOS, Linux, ChromeOS, Android)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");

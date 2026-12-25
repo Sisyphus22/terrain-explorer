@@ -117,6 +117,7 @@ async function render() {
     g.beginPath(); g.moveTo(0, -n); g.lineTo(-n * 0.4, n * 0.5); g.lineTo(0, n * 0.25); g.closePath(); g.fillStyle = paper; g.fill(); g.lineWidth = Math.max(1, 0.25 * mm); g.stroke();
     g.font = font(700, 8); g.fillStyle = ink; g.textAlign = "center"; g.fillText("N", 0, -n - 1.5 * mm); g.restore();
     g.textAlign = "left";
+    if (window.pencilStyle && window.pencilStyle.graphic()) window.pencilStyle.tone(g, 0, mapPxH, pxW, pxH - mapPxH);
     return { canvas: img, sh, scale };
   } finally { hm.remove(); el.remove(); }
 }
