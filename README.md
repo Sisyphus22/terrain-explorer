@@ -57,7 +57,7 @@ To uninstall: open the app → the **⋯** menu in its title bar → **Uninstall
 - NSW imagery and maps: © **Spatial Services NSW** (DCS), CC BY 4.0.
 - Place search: Esri World Geocoder, with Photon (komoot) as the fallback.
 - Water depth in sections: **NOAA NCEI** global DEM mosaic (GEBCO and others).
-- Terrax buildings: **Overture Maps Foundation** (OpenStreetMap contributors, Microsoft ML Buildings and others). Wind: ERA5 via **Open-Meteo**. 3D: three.js.
+- Buildings on the map and in Terrax: **Overture Maps Foundation** (OpenStreetMap contributors, Microsoft ML Buildings and others). Wind: ERA5 via **Open-Meteo**. 3D: three.js.
 - Map rendering: MapLibre GL JS and maplibre-contour.
 - Auto SWOT: climate and fire weather from ERA5 via **Open-Meteo** (archive and CMIP6 climate APIs); soil from **ISRIC SoilGrids**; species records from **GBIF.org** with IUCN Red List categories; introduced species from the **Global Register of Introduced and Invasive Species (GRIIS)** via GBIF; earthquakes from the **USGS** catalogue; roads, water, towns and protected areas from **OpenStreetMap** via the Overpass API; place names from the Esri World Geocoder.
 

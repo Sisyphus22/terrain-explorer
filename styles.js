@@ -20,7 +20,7 @@ const STYLES = {
       "relief-live": { "hillshade-shadow-color": "#3d3a35", "hillshade-accent-color": "#2c2a27" },
     },
     label: "#3f3d39", raster: { "raster-saturation": -1, "raster-contrast": 0.08 },
-    fx: { amp: 1.8, cell: 40, ghost: [1.1, -0.8], grain: 0.8 },
+    fx: { amp: 2.3, cell: 34, ghost: [1.7, -1.3], ghostA: 0.26, grain: 0.32, crisp: 1 },
   },
   watercolour: {
     paper: "#f8f4ea", contour: "#9b7b5c", rgb: "248,244,234",
@@ -127,13 +127,33 @@ function wobble(ctx, x, y, w, h, amp, cell) {
       const gx = px / cell, i = Math.floor(gx), fx = gx - i, k = j * gw + i;
       const dx = (nx[k] * (1 - fx) + nx[k + 1] * fx) * (1 - fy) + (nx[k + gw] * (1 - fx) + nx[k + gw + 1] * fx) * fy;
       const dy = (ny[k] * (1 - fx) + ny[k + 1] * fx) * (1 - fy) + (ny[k + gw] * (1 - fx) + ny[k + gw + 1] * fx) * fy;
-      const sx = Math.min(w - 1, Math.max(0, Math.round(px + dx))), sy = Math.min(h - 1, Math.max(0, Math.round(py + dy)));
-      const a = (sy * w + sx) * 4, b = (py * w + px) * 4;
-      o[b] = s[a]; o[b + 1] = s[a + 1]; o[b + 2] = s[a + 2]; o[b + 3] = 255;
+      // read between pixels, so wobbly lines stay smooth instead of stepping
+      const X = Math.min(w - 1.001, Math.max(0, px + dx)), Y = Math.min(h - 1.001, Math.max(0, py + dy)), sx = X | 0, sy = Y | 0, tx = X - sx, ty = Y - sy;
+      const a = (sy * w + sx) * 4, r = sx < w - 1 ? 4 : 0, d = sy < h - 1 ? w * 4 : 0, b = (py * w + px) * 4, A = (1 - tx) * (1 - ty), B = tx * (1 - ty), C = (1 - tx) * ty, D = tx * ty;
+      for (let c = 0; c < 3; c++) o[b + c] = s[a + c] * A + s[a + r + c] * B + s[a + d + c] * C + s[a + d + r + c] * D;
+      o[b + 3] = 255;
     }
   }
   ctx.putImageData(out, x, y);
 }
+// firm, sharp pencil lines: whatever is darker than what's around it is pushed towards graphite
+function sharpen(ctx, x, y, w, h, paperHex, u) {
+  const B = 640, R = Math.max(2, Math.round(2.2 * u));
+  for (let y0 = 0; y0 < h; y0 += B) {
+    const a = Math.max(0, y0 - R), b = Math.min(h, y0 + B + R), hh = b - a, im = ctx.getImageData(x, y + a, w, hh), p = im.data, l = new Float32Array(w * hh), row = new Float32Array(w * hh), avg = new Float32Array(w * hh);
+    for (let i = 0; i < l.length; i++) l[i] = 0.3 * p[i * 4] + 0.59 * p[i * 4 + 1] + 0.11 * p[i * 4 + 2];
+    for (let j = 0; j < hh; j++) { let s = 0; const o = j * w; for (let k = -R; k <= R; k++) s += l[o + Math.min(w - 1, Math.max(0, k))]; for (let i = 0; i < w; i++) { row[o + i] = s; s += l[o + Math.min(w - 1, i + R + 1)] - l[o + Math.max(0, i - R)]; } }
+    for (let i = 0; i < w; i++) { let s = 0; for (let k = -R; k <= R; k++) s += row[Math.min(hh - 1, Math.max(0, k)) * w + i]; for (let j = 0; j < hh; j++) { avg[j * w + i] = s; s += row[Math.min(hh - 1, j + R + 1) * w + i] - row[Math.max(0, j - R) * w + i]; } }
+    const n = (2 * R + 1) ** 2, from = y0 - a, to = Math.min(hh, from + B), out = ctx.createImageData(w, to - from), q = out.data;
+    for (let j = from; j < to; j++) for (let i = 0; i < w; i++) {
+      const k = j * w + i, d = avg[k] / n - l[k], t = Math.min(1, Math.max(0, (d - 5) / 26)), e = t * t * (3 - 2 * t) * 0.8, o = ((j - from) * w + i) * 4;
+      q[o] = p[k * 4] * (1 - e) + 40 * e; q[o + 1] = p[k * 4 + 1] * (1 - e) + 39 * e; q[o + 2] = p[k * 4 + 2] * (1 - e) + 37 * e; q[o + 3] = 255;
+    }
+    keep.push([out, y0]);
+  }
+  for (const [im, y0] of keep.splice(0)) ctx.putImageData(im, x, y + y0);
+}
+const keep = [];
 // darken only where there is ink or paint (not the bare paper), by the tile's darkness
 const tileData = {};
 function inkTexture(ctx, kind, x, y, w, h, strength, u, paperHex) {
@@ -177,6 +197,7 @@ function handDraw(ctx, x, y, w, h, u = 1, name = style) {
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (w < 2 || h < 2) return;
   const f = S.fx;
   wobble(ctx, x, y, w, h, f.amp * u, Math.max(8, Math.round(f.cell * u)));
+  if (f.crisp) sharpen(ctx, x, y, w, h, S.paper, u);
   const copy = document.createElement("canvas"); copy.width = w; copy.height = h; copy.getContext("2d").drawImage(ctx.canvas, x, y, w, h, 0, 0, w, h);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   if (f.bleed) {            // watercolour: colours run a little, then the pen lines come back
@@ -184,7 +205,7 @@ function handDraw(ctx, x, y, w, h, u = 1, name = style) {
     ctx.globalAlpha = 0.6; ctx.globalCompositeOperation = "multiply"; ctx.drawImage(copy, x, y);
   }
   if (f.ghost) {            // a second, slightly offset pass, as when you go over a line twice
-    ctx.globalAlpha = name === "markers" ? 0.55 : 0.8; ctx.globalCompositeOperation = "darken";
+    ctx.globalAlpha = f.ghostA || (name === "markers" ? 0.55 : 0.8); ctx.globalCompositeOperation = "darken";
     ctx.drawImage(copy, x + f.ghost[0] * u, y + f.ghost[1] * u);
   }
   ctx.restore();
