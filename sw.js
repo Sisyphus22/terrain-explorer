@@ -1,5 +1,5 @@
 // Caches the app itself so it opens fast; map data always comes live from the internet.
-const CACHE = "terrain-explorer-v20";
+const CACHE = "terrain-explorer-v21";
 const SHELL = ["./", "index.html", "swot.js?v=14", "sections.js?v=17", "analysis.js?v=1", "layers.js?v=10", "styles.js?v=18", "export.js?v=16", "terrax.js?v=16", "houses.js?v=18", "terrax/", "terrax/app.js", "terrax/data.js", "terrax/land.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css",
   "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js",
