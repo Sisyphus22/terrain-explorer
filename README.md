@@ -2,7 +2,13 @@
 
 Explore the terrain of anywhere on Earth: relief shading, 3D terrain, contour lines, aerial photos, and map layers you can switch on and off. Save any view as a PNG with a scale bar and north arrow.
 
+<a href="https://sisyphus22.github.io/terrain-explorer/"><img src="media/terrax-styles.jpg" width="800" alt="The Three Sisters in the Blue Mountains lifted out of the map and exploded into layers, in five drawing styles"></a>
+
+*The Three Sisters, Blue Mountains, exploded into layers with Terrax. Photo: Esri, Maxar, Earthstar Geographics. Heights: AWS Terrain Tiles. Map: © OpenStreetMap contributors, Overture Maps.*
+
 **Open it:** https://sisyphus22.github.io/terrain-explorer/
+
+*Coded by Valerija Morich*
 
 Works in any modern browser on Windows, macOS and Linux (needs an internet connection; all map data streams live).
 
@@ -21,6 +27,7 @@ To uninstall: open the app → the **⋯** menu in its title bar → **Uninstall
 ## What it does
 
 - **Search** any place in the world.
+- **Terrax:** press **Explode a piece of land**, put the yellow square over any place on Earth and set its size (400 m to 24 km). The real land lifts out of the map and explodes into layers: ground and rock, trees, water and rain paths, paths and roads, buildings, contours and wind. Seven styles (Realistic, Watercolour, Pencil, Ink, Blue, Dusk, Pink), numbered pins, your own notes, and a board with sections, land cover, sun, wind and small analysis maps, saved at A4 to A1. It also saves 3D models in metres: the exploded stack as .glb (Blender) and the site with real heights as .obj (Revit 2022+, Rhino, CAD). Coded by Valerija Morich.
 - **Terrain:** Esri relief shading (with strength slider), sharp relief computed from elevation data, **grey hillshading** (shadows only, with strength slider, so any base map shows through), **3D terrain** (right-drag or Ctrl+drag to tilt and rotate) with height exaggeration, and **contour lines** labelled in metres, in any colour you like (eight ready-made colours or pick your own).
 - **Base maps:** plain paper, Esri satellite, Esri topo, NSW aerial imagery, NSW topographic map, NSW base map. The NSW layers only cover New South Wales, Australia.
 - **Layers on/off:** roads, road names, railways, buildings, 3D buildings, rivers & creeks, lakes & sea, water names, place names, peaks, parks & bushland, land use, points of interest, boundaries. **Bare earth** turns every feature off at once.
@@ -36,7 +43,6 @@ To uninstall: open the app → the **⋯** menu in its title bar → **Uninstall
   - **Seasons:** a strip with each season's noon sun height and hours of daylight for the site, with room for notes on flowering, water and animals.
 - **My layers (tracing), like layers in Illustrator:** open **✏ Layers**, add a layer (or a ready-made one: Site, Coast / creek edge, Water, Lawn & parks, Buildings (figure ground), Major roads, Private roads, Walking trails, Sun, Wind, Human activity, Notes) and trace with **Shape**, **Line**, **Freehand**, **Arrow**, **Text** and **Eraser**, then tweak any drawing with **Edit**: drag its corners to fit the site, drag the small dots to add corners, double-click a corner to remove it, or drag ✥ to move it all. Each layer has its own name, colour, fill, line thickness, opacity, dashes and smooth curves, and can be shown/hidden, locked and moved up or down. **Hide the map** to see only your layers, add a **key** to the saved PNG, export an **SVG for Illustrator** (the map plus one named group per layer, with scale bar and north arrow), and save or open a **layers file** to keep or share.
 - **Drawing styles:** Clean, **✏ Pencil sketch** (loose graphite on cream paper, hatched earth in sections), **🎨 Watercolour** (soft washes and sepia pen lines) and **🖍 Markers** (bold marker colours, fineliner and marker streaks). The live map takes the style's colours and goes hand-drawn when it is still; Save PNG and section drawings come out fully hand-drawn with paper grain, while lettering stays crisp. Your own layers keep their colours.
-- **Terrax:** press **Explode a piece of land**, put the yellow square over any place on Earth and set its size (400 m to 24 km). The real land lifts out of the map and explodes into layers: ground and rock, trees, water and rain paths, paths and roads, buildings, contours and wind. Seven styles (Realistic, Watercolour, Pencil, Ink, Blue, Dusk, Pink), numbered pins, your own notes, and a board with sections, land cover, sun, wind and small analysis maps, saved at A4 to A1. It also saves 3D models in metres: the exploded stack as .glb (Blender) and the site with real heights as .obj (Revit 2022+, Rhino, CAD). Coded by Valerija Morich.
 - **Graphic colours:** Ink, Blue, Dusk and Pink recolour the map (with dashed contours), section drawings and saved images to match the Terrax boards.
 - **Save on paper, to scale:** under Save image choose **On paper, to scale…**, then the paper (A4 to A0, landscape or portrait) and a scale (1:100 to 1:25 000, or fit what you see). A dashed frame on the map shows what fits on the sheet. The PNG is drawn at the true scale at 300 dpi (A1 about 240 dpi, A0 about 170 dpi), with a title strip holding the scale, a true scale bar and a north arrow; print it at 100%.
 - **Export .osm:** one OpenStreetMap file for the area (the print frame, or what you see; up to 25 km²) holding the OpenStreetMap data (from the Overpass API) plus your tracing layers, section cuts, SWOT pins and contour lines, tagged `terrain_explorer=*`, `contour=elevation` and `ele=*`. Opens in QGIS, JOSM, Blender (Blosm / BlenderGIS) and other .osm readers.
