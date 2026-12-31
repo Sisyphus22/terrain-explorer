@@ -12,7 +12,7 @@ function draw() {
 }
 function arm(v) {
   on = v; $("terraxOpts").hidden = !v; $("terraxBtn").hidden = $("cadBtn").hidden = $("hgtBtn").hidden = $("hmBtn").hidden = v;
-  $("terraxGo").textContent = see === "cad" ? "Show this place in 3D" : see ? "Make its height map" : "Explode this square";
+  $("terraxGo").textContent = see === "cad" ? "Show this place in 3D" : see ? "Make this land in 3D" : "Explode this square";
   if (v) {
     if (map.getPitch() > 1 || Math.abs(map.getBearing()) > 0.5) map.easeTo({ pitch: 0, bearing: 0, duration: 400 });   // the square is always north up
     const c = map.getCenter(), side = Math.min(map.getCanvas().clientWidth, map.getCanvas().clientHeight) * 0.55;
@@ -23,7 +23,7 @@ function arm(v) {
 }
 $("terraxBtn").onclick = () => { see = ""; arm(true); };
 $("cadBtn").onclick = () => { see = "cad"; arm(true); };
-$("hgtBtn").onclick = () => { see = "height"; arm(true); };
+$("hgtBtn").onclick = () => { see = "land"; arm(true); };
 // your own land file (DEM) opens in the height map maker, over the map
 $("hmBtn").onclick = () => {
   if (!hm) { hm = document.createElement("iframe"); hm.title = "Height map maker"; hm.src = "heightmap/"; pop.append(hm); }

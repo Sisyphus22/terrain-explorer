@@ -126,8 +126,8 @@ h2{font-size:15px;margin:20px 0 8px}
   <button class="btn pri wide" id="bSave" type="button">Save picture (PNG)</button>
   <h2 id="cad">SketchUp, Rhino and height map</h2>
   <div class="two"><button class="btn pri" id="b-sketchup" type="button">SketchUp (.zip)</button><button class="btn pri" id="b-rhino" type="button">Rhino (.zip)</button></div>
-  <button class="btn wide" id="bHeight" type="button" style="margin-top:8px">Height map picture (.png)</button>
-  <p class="small">The real place at real size: land with its satellite photo, water, roads, buildings and trees, each as its own part. Unzip it before you import it.</p>
+  <button class="btn wide" id="bHeight" type="button" style="margin-top:8px">Grey height map picture (.png)</button>
+  <p class="small">The real place at real size: land with its satellite photo, water, roads, buildings and trees, each as its own part. <b>Only the parts ticked in the 3D view are saved.</b> Unzip it before you import it.</p>
   <h2>Other 3D models</h2>
   <div class="two"><button class="btn" id="bGlb" type="button">Exploded (.glb)</button><button class="btn" id="bObj" type="button">Site (.obj)</button></div>
   <p class="small">Exploded: every layer in colour, as in the 3D view, for Blender. Site: the land and buildings put together with real heights, for Revit 2022 or newer, Rhino and other CAD. Both are in metres.</p>
@@ -140,7 +140,7 @@ h2{font-size:15px;margin:20px 0 8px}
 <main id="stage">
   <canvas id="gl" class="fill" aria-label="Exploded landscape in 3D. Drag to turn, scroll to zoom."></canvas>
   <canvas id="lab" class="fill" aria-hidden="true"></canvas>
-  <div class="seg" id="views" role="group" aria-label="View"><button type="button" data-v="place">Real 3D place</button><button type="button" data-v="height">Height map</button><button type="button" data-v="3d" class="on">Exploded</button><button type="button" data-v="board">Board</button></div>
+  <div class="seg" id="views" role="group" aria-label="View"><button type="button" data-v="place">Real 3D place</button><button type="button" data-v="height">Grey picture</button><button type="button" data-v="3d" class="on">Exploded</button><button type="button" data-v="board">Board</button></div>
   <div id="tools"><button class="btn" id="bSpin" type="button">Turn slowly</button><button class="btn" id="bBoom" type="button">Close up</button><button class="btn" id="bReset" type="button">Reset view</button></div>
   <div id="cred"></div>
   <div id="placeWrap" hidden><canvas id="pgl" aria-label="The real place in 3D. Drag to turn, scroll to zoom, right-drag to move."></canvas><div id="pparts" role="group" aria-label="Parts to show"></div><button class="btn" id="pHome" type="button">Reset view</button></div>

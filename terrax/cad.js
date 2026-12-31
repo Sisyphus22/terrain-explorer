@@ -16,6 +16,9 @@ export function siteParts({D,A,km,buildings}){
  const mat=(name,rgb,tex)=>({name,rgb,tex,p:[],t:tex?[]:null}),tri=(m,...q)=>{for(const v of q)m.p.push(v[0],v[1],v[2])};
  {const m=mat("Satellite_photo",[.6,.6,.55],1);const q=(i,j)=>{m.p.push(X(i/(n-1)),Y(j/(n-1)),H[j*n+i]);m.t.push(i/(n-1),1-j/(n-1))};
   for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){q(i,j);q(i,j+1);q(i+1,j);q(i+1,j);q(i,j+1);q(i+1,j+1)}parts.push({name:"Land",mats:[m]})}
+ // sides and a flat bottom, so the land becomes one solid piece
+ {const m=mat("Earth_brown",[.55,.47,.38]),lo=H.reduce((a,b)=>Math.min(a,b),1e9),B=lo-Math.max(4,W*.03),rim=[];for(let j=0;j<n-1;j++)rim.push([0,j]);for(let i=0;i<n-1;i++)rim.push([i,n-1]);for(let j=n-1;j>0;j--)rim.push([n-1,j]);for(let i=n-1;i>0;i--)rim.push([i,0]);
+  rim.forEach(([i,j],k)=>{const[a,b]=rim[(k+1)%rim.length],p=[X(i/(n-1)),Y(j/(n-1))],q=[X(a/(n-1)),Y(b/(n-1))],P=[...p,H[j*n+i]],Q=[...q,H[b*n+a]],p0=[...p,B],q0=[...q,B];tri(m,p0,q0,Q);tri(m,p0,Q,P);tri(m,[0,0,B],q0,p0)});parts.push({name:"Solid base",mats:[m]})}
  {const m=mat("Water_blue",[.36,.58,.70]);
   if(sea){const h=W/2;tri(m,[-h,-h,0],[h,-h,0],[h,h,0]);tri(m,[-h,-h,0],[h,h,0],[-h,h,0])}
   // lakes and rivers: cut the land's own triangles along the water's edge
@@ -36,15 +39,15 @@ export function siteParts({D,A,km,buildings}){
  {const m=mat("Leaves_green",[.38,.50,.30]),sp=Math.max(6,W/150),q=Math.floor(W/sp),pts=[];for(let j=0;j<q;j++)for(let i=0;i<q;i++){const u=(i+.15+.7*hash(i,j))/q,v=(j+.15+.7*hash(j+99,i))/q;if(A.tree[Math.min(M-1,v*M|0)*M+Math.min(M-1,u*M|0)]<.45)continue;const z=at(u,v);if(sea&&z<.3)continue;pts.push([u,v,z,hash(i+7,j+3)])}
   const keep=Math.min(1,1500/Math.max(1,pts.length));for(const [i,[u,v,z,s]] of pts.entries()){if(hash(i,41)>keep)continue;const h=6+7*s,r=h*.32,x=X(u),y=Y(v),R=Array.from({length:6},(_,k)=>[x+Math.cos(k*Math.PI/3)*r,y+Math.sin(k*Math.PI/3)*r,z+h*.42]);for(let k=0;k<6;k++){const a=R[k],b=R[(k+1)%6];tri(m,a,b,[x,y,z+h]);tri(m,b,a,[x,y,z])}}
   if(m.p.length)parts.push({name:"Trees",mats:[m]})}
- return{parts,z0,hi,sea,tris:parts.reduce((a,p)=>a+p.mats.reduce((b,m)=>b+m.p.length/9,0),0)}}
+ return{parts,z0,hi,sea,tris:ps=>ps.reduce((a,p)=>a+p.mats.reduce((b,m)=>b+m.p.length/9,0),0)}}
 const f3=v=>+v.toFixed(3),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // share corners that sit in the same spot
 function weld(m){const at=new Map(),V=[],I=[];for(let i=0;i<m.p.length;i+=3){const v=[f3(m.p[i]),f3(m.p[i+1]),f3(m.p[i+2])],k=v.join(" ");let o=at.get(k);if(o==null){o=V.length;at.set(k,o);V.push(k)}I.push(o)}const T=[];for(let i=0;i<I.length;i+=3)if(I[i]!=I[i+1]&&I[i+1]!=I[i+2]&&I[i]!=I[i+2])T.push(i);return{V,I,T}}
 export function dae(site,photo){const mats=new Map(),geo=[],nodes=[];
- for(const p of site.parts){p.mats.forEach((m,q)=>{mats.set(m.name,m);const{V,I,T}=weld(m),id=`${p.name}-${q}`,src=(k,a,ps)=>`<source id="${id}-${k}"><float_array id="${id}-${k}-a" count="${a.length*ps.length}">${a.join(" ")}</float_array><technique_common><accessor source="#${id}-${k}-a" count="${a.length}" stride="${ps.length}">${ps.map(s=>`<param name="${s}" type="float"/>`).join("")}</accessor></technique_common></source>`;
+ for(const p of site.parts){p.mats.forEach((m,q)=>{mats.set(m.name,m);const{V,I,T}=weld(m),id=`${p.name.replace(/ /g,"_")}-${q}`,src=(k,a,ps)=>`<source id="${id}-${k}"><float_array id="${id}-${k}-a" count="${a.length*ps.length}">${a.join(" ")}</float_array><technique_common><accessor source="#${id}-${k}-a" count="${a.length}" stride="${ps.length}">${ps.map(s=>`<param name="${s}" type="float"/>`).join("")}</accessor></technique_common></source>`;
    let uv="",ix;if(m.t){const U=[];for(let i=0;i<m.t.length;i+=2)U.push((+m.t[i].toFixed(5))+" "+(+m.t[i+1].toFixed(5)));uv=src("uv",U,["S","T"]);ix=T.flatMap(i=>[I[i],i,I[i+1],i+1,I[i+2],i+2])}else ix=T.flatMap(i=>[I[i],I[i+1],I[i+2]]);
    geo.push(`<geometry id="${id}" name="${id}"><mesh>${src("pos",V,["X","Y","Z"])}${uv}<vertices id="${id}-v"><input semantic="POSITION" source="#${id}-pos"/></vertices><triangles count="${T.length}" material="${m.name}"><input semantic="VERTEX" source="#${id}-v" offset="0"/>${m.t?`<input semantic="TEXCOORD" source="#${id}-uv" offset="1" set="0"/>`:""}<p>${ix.join(" ")}</p></triangles></mesh></geometry>`)});
-  nodes.push(`<node id="${p.name}" name="${p.name}">${p.mats.map((m,q)=>`<instance_geometry url="#${p.name}-${q}"><bind_material><technique_common><instance_material symbol="${m.name}" target="#mat-${m.name}">${m.t?'<bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>':""}</instance_material></technique_common></bind_material></instance_geometry>`).join("")}</node>`)}
+  nodes.push(`<node id="${p.name.replace(/ /g,"_")}" name="${p.name}">${p.mats.map((m,q)=>`<instance_geometry url="#${p.name.replace(/ /g,"_")}-${q}"><bind_material><technique_common><instance_material symbol="${m.name}" target="#mat-${m.name}">${m.t?'<bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>':""}</instance_material></technique_common></bind_material></instance_geometry>`).join("")}</node>`)}
  const M0=[...mats.values()];return`<?xml version="1.0" encoding="utf-8"?>
 <COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1"><asset><contributor><author>Terrax, coded by Valerija Morich</author></contributor><created>${new Date().toISOString()}</created><modified>${new Date().toISOString()}</modified><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
 <library_images><image id="photo" name="photo"><init_from>${photo}</init_from></image></library_images>
@@ -53,6 +56,6 @@ export function dae(site,photo){const mats=new Map(),geo=[],nodes=[];
 <library_geometries>${geo.join("\n")}</library_geometries>
 <library_visual_scenes><visual_scene id="scene" name="Terrax">${nodes.join("")}</visual_scene></library_visual_scenes><scene><instance_visual_scene url="#scene"/></scene></COLLADA>`}
 export function obj(site,name,photo,lib){const out=[`# Terrax, coded by Valerija Morich`,`# ${String(name).replace(/[\r\n]/g," ")}, metres, Z up, north is +Y`,`mtllib ${lib}`],mats=new Map();let b=0,tb=0;
- for(const p of site.parts){out.push("o "+p.name,"g "+p.name);for(const m of p.mats){mats.set(m.name,m);const{V,I,T}=weld(m);for(const v of V)out.push("v "+v);if(m.t)for(let i=0;i<m.t.length;i+=2)out.push(`vt ${+m.t[i].toFixed(5)} ${+m.t[i+1].toFixed(5)}`);out.push("usemtl "+m.name);
+ for(const p of site.parts){out.push("o "+p.name.replace(/ /g,"_"),"g "+p.name.replace(/ /g,"_"));for(const m of p.mats){mats.set(m.name,m);const{V,I,T}=weld(m);for(const v of V)out.push("v "+v);if(m.t)for(let i=0;i<m.t.length;i+=2)out.push(`vt ${+m.t[i].toFixed(5)} ${+m.t[i+1].toFixed(5)}`);out.push("usemtl "+m.name);
    for(const i of T)out.push("f "+[0,1,2].map(k=>I[i+k]+b+1+(m.t?"/"+(i+k+tb+1):"")).join(" "));b+=V.length;if(m.t)tb+=m.t.length/2}}
  return{obj:out.join("\n")+"\n",mtl:[...mats.values()].map(m=>`newmtl ${m.name}\nKd ${m.t?"1 1 1":m.rgb.map(v=>v.toFixed(3)).join(" ")}\nd 1${m.t?`\nmap_Kd ${photo}`:""}\n`).join("\n")}}
