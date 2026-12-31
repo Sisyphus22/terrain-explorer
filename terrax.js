@@ -1,7 +1,7 @@
 // ---------- Terrax: lift a square of land out of the map and explode it into layers (opens over the map) ----------
 (() => {
 const $ = id => document.getElementById(id), box = $("terraxFrame"), pop = $("terraxPop");
-let on = false, km = 1.2, frame = null, cad = false, hm = null;
+let on = false, km = 1.2, frame = null, see = "", hm = null;
 const kmOf = v => +(0.4 * Math.pow(60, v / 100)).toPrecision(2), vOf = k => Math.log(k / 0.4) / Math.log(60) * 100;
 const label = () => km < 1 ? Math.round(km * 1000) + " m" : km + " km";
 function draw() {
@@ -11,8 +11,8 @@ function draw() {
   $("terraxKmTxt").textContent = label();
 }
 function arm(v) {
-  on = v; $("terraxOpts").hidden = !v; $("terraxBtn").hidden = $("cadBtn").hidden = $("hmBtn").hidden = v;
-  $("terraxGo").textContent = cad ? "Make this square in 3D" : "Explode this square";
+  on = v; $("terraxOpts").hidden = !v; $("terraxBtn").hidden = $("cadBtn").hidden = $("hgtBtn").hidden = $("hmBtn").hidden = v;
+  $("terraxGo").textContent = see === "cad" ? "Show this place in 3D" : see ? "Make its height map" : "Explode this square";
   if (v) {
     if (map.getPitch() > 1 || Math.abs(map.getBearing()) > 0.5) map.easeTo({ pitch: 0, bearing: 0, duration: 400 });   // the square is always north up
     const c = map.getCenter(), side = Math.min(map.getCanvas().clientWidth, map.getCanvas().clientHeight) * 0.55;
@@ -21,8 +21,9 @@ function arm(v) {
   }
   draw();
 }
-$("terraxBtn").onclick = () => { cad = false; arm(true); };
-$("cadBtn").onclick = () => { cad = true; arm(true); };
+$("terraxBtn").onclick = () => { see = ""; arm(true); };
+$("cadBtn").onclick = () => { see = "cad"; arm(true); };
+$("hgtBtn").onclick = () => { see = "height"; arm(true); };
 // your own land file (DEM) opens in the height map maker, over the map
 $("hmBtn").onclick = () => {
   if (!hm) { hm = document.createElement("iframe"); hm.title = "Height map maker"; hm.src = "heightmap/"; pop.append(hm); }
@@ -35,11 +36,11 @@ $("terraxGo").onclick = () => {
   const c = map.getCenter(), lon = ((c.lng + 540) % 360) - 180;
   const name = "";                                               // Terrax looks up the name of the spot itself
   pop.hidden = false; if (hm) hm.hidden = true; if (frame) frame.hidden = false;
-  if (!frame) { frame = document.createElement("iframe"); frame.title = "Terrax"; frame.src = `terrax/#${c.lat.toFixed(5)},${lon.toFixed(5)},${km}${cad ? ",,cad" : ""}`; pop.append(frame); }
-  else frame.contentWindow.postMessage({ terrax: [+c.lat.toFixed(5), +lon.toFixed(5), km, name], cad }, location.origin);
+  if (!frame) { frame = document.createElement("iframe"); frame.title = "Terrax"; frame.src = `terrax/#${c.lat.toFixed(5)},${lon.toFixed(5)},${km}${see ? ",," + see : ""}`; pop.append(frame); }
+  else frame.contentWindow.postMessage({ terrax: [+c.lat.toFixed(5), +lon.toFixed(5), km, name], see }, location.origin);
   arm(false); frame.focus();
 };
-const close = () => { pop.hidden = true; $(hm && !hm.hidden ? "hmBtn" : cad ? "cadBtn" : "terraxBtn").focus(); };
+const close = () => { pop.hidden = true; $(hm && !hm.hidden ? "hmBtn" : see === "cad" ? "cadBtn" : see ? "hgtBtn" : "terraxBtn").focus(); };
 addEventListener("message", e => { if (e.origin === location.origin && e.data === "terrax-close") close(); });
 pop.addEventListener("click", e => { if (e.target === pop) close(); });
 })();
