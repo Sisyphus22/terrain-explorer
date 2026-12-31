@@ -144,7 +144,7 @@
   #printFrame::after { content:attr(data-label); position:absolute; left:6px; top:6px; background:#c8462f; color:#fff; font-size:11.5px; font-weight:600; padding:2px 7px; border-radius:5px; white-space:nowrap; }
   #terraxFrame { position:absolute; z-index:1; pointer-events:none; border:3px solid #f2b705; box-shadow:0 0 0 9999px rgba(30,30,30,.22); }
   #terraxPop { position:fixed; inset:0; z-index:50; background:rgba(25,28,32,.55); padding:18px; }
-  #terraxPop[hidden] { display:none; } #terraxPop iframe { width:100%; height:100%; border:0; border-radius:12px; background:#e6e9ea; box-shadow:0 10px 50px rgba(0,0,0,.45); }
+  #terraxPop[hidden], #terraxPop iframe[hidden] { display:none; } #terraxPop iframe { width:100%; height:100%; border:0; border-radius:12px; background:#e6e9ea; box-shadow:0 10px 50px rgba(0,0,0,.45); }
   @media (max-width:700px) { #terraxPop { padding:0; } #terraxPop iframe { border-radius:0; } }
   /* my layers */
   #layersPanel { position:absolute; top:12px; right:56px; width:330px; max-height:calc(100% - 100px); overflow:auto; background:var(--card);
@@ -265,6 +265,8 @@
 
     <h2>Terrax</h2>
     <button class="btn wide" id="terraxBtn" title="Lift this piece of land out of the map and explode it into layers">Explode a piece of land</button>
+    <button class="btn wide" id="cadBtn" style="margin-top:6px" title="Save any place as a 3D model for SketchUp or Rhino, or as a height map">3D place for SketchUp or Rhino</button>
+    <button class="btn wide" id="hmBtn" style="margin-top:6px" title="Open your own DEM file and turn it into a height map or a SketchUp terrain">Height map from my own land file</button>
     <div id="terraxOpts" hidden>
       <div class="slider" style="padding-left:0"><span>Size</span><input id="terraxKm" type="range" min="0" max="100" aria-label="Size of the square"><b id="terraxKmTxt"></b></div>
       <div class="save"><button class="btn" id="terraxGo" style="flex:1">Explode this square</button><button class="btn" id="terraxNo" style="background:#fff;color:inherit;border-color:#d5d2cc">Cancel</button></div>
@@ -813,7 +815,7 @@ map.on("mousemove", async e => {
 <script src="analysis.js?v=1"></script>
 <script src="styles.js?v=18"></script>
 <script src="export.js?v=16"></script>
-<script src="terrax.js?v=16"></script>
+<script src="terrax.js?v=17"></script>
 <script src="houses.js?v=18"></script>
 <script>
 // installable app (Windows, macOS, Linux, ChromeOS, Android)

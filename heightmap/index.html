@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Height map maker</title>
+<meta name="claude:search" content="A tool that turns real elevation files into a grey height map picture and a terrain mesh for SketchUp. Drop in a DEM (GeoTIFF, ASC, zip or grey image), crop it, turn it in 3D, see hollows where water could collect, then save PNG or STL. Dark teal viewer with grass and ochre land. Also called a heightmap generator, DEM converter or terrain exporter.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;650&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c2227);--ink:light-dark(#10292e,#eef4ef);--soft:light-dark(#4a6167,#a9c0c0);--line:light-dark(#c9d5d3,#2b4b51);--deep:#12343b;--hot:#e4572e;--field:light-dark(#eef3ee,#153a41)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button,.file{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500}
+button:hover,.file:hover{border-color:currentColor}
+:focus-visible,.file:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px max(16px,2vw)}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:650}
+header p{margin:2px 0 0;color:var(--soft)}
+.file{background:var(--hot);border-color:var(--hot);color:#fff;display:inline-flex;align-items:center;font-weight:650;background:#c43f19}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px}
+#view{position:relative;background:var(--deep);height:min(74vh,720px);min-height:380px;overflow:hidden;color:#fff}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#view.drop{outline:4px dashed var(--hot);outline-offset:-10px}
+#tabs{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+#tabs button{background:#0c2227;color:#fff;border-color:#4d7178}
+#tabs button[aria-pressed=true]{background:#fff;color:#10292e;border-color:#fff}
+#hint{position:absolute;left:12px;right:12px;bottom:10px;margin:0;z-index:2;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}
+#zoom{position:absolute;right:12px;bottom:12px;z-index:3;display:flex;gap:6px}#zoom button{background:#0c2227;color:#fff;border-color:#4d7178;width:44px;padding:0;font-size:20px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#view{height:56vh}}
+</style>
+<header><button id="back" hidden>← Back to the map</button><div style="flex:1 1 240px"><h1>Height map maker</h1><p id="name">Sample land (made up). Open your own file to replace it.</p></div>
+<label class="file">Open land file<input id="file" type="file" accept=".tif,.tiff,.asc,.zip,.png,.jpg,.jpeg"></label></header>
+<main><section id="view" aria-label="Land view">
+<div id="tabs"></div><canvas id="c3"></canvas><canvas id="c2" hidden></canvas>
+<p id="hint"></p><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+</section>
+<style>
+aside{padding:18px max(16px,1.5vw);display:grid;gap:16px;align-content:start}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:0}#stats dt{color:var(--soft);font-size:14px}#stats dd{margin:0;font-size:22px;font-weight:650;line-height:1.15}
+aside label{display:block;font-weight:500}aside small,#msg{color:var(--soft);font-size:14px;display:block}
+input[type=range]{width:100%;accent-color:#e4572e;height:32px;margin:0}
+select,input[type=number]{width:100%;min-height:44px;font-size:16px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tick{display:flex!important;gap:10px;align-items:center;min-height:44px}.tick input{width:22px;height:22px;accent-color:#e4572e;flex:none}
+#stl{background:#c43f19;border-color:#c43f19;color:#fff;font-weight:650;min-height:52px;width:100%}
+#pngs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#msg{min-height:1.5em;color:var(--ink);font-weight:500;margin:0}
+#img{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:10px}
+</style>
+<aside>
+<dl id="stats"><div><dt>Size</dt><dd id="s1">–</dd></div><div><dt>Lowest to highest</dt><dd id="s2">–</dd></div><div><dt>Height difference</dt><dd id="s3">–</dd></div><div><dt>Deepest hollow</dt><dd id="s4">–</dd></div></dl>
+<div id="img" hidden><small>A picture has no real sizes in it, so type them in. Black is lowest, white is highest.</small>
+<label>Real width, metres<input id="iw" type="number" value="200" min="1"></label>
+<div class="row"><label>Lowest, m<input id="ilo" type="number" value="0" step="any"></label><label>Highest, m<input id="ihi" type="number" value="10" step="any"></label></div></div>
+<label for="ex">Height exaggeration: <output id="exo">1× true height</output><input id="ex" type="range" min="1" max="15" step="1" value="1"></label>
+<label>Terrain detail<select id="det"><option value="80">Light, fastest</option><option value="150" selected>Medium</option><option value="250">Fine, slower</option><option value="400">Very fine, may be very slow</option></select><small id="tri"></small></label>
+<label class="tick"><input id="base" type="checkbox">Add a solid base (for 3D printing)</label>
+<button id="stl">Save terrain for SketchUp or Rhino (.stl)</button>
+<div id="pngs"><button id="p8">Height map PNG, 8&#8209;bit</button><button id="p16">Height map PNG, 16&#8209;bit</button></div>
+<button id="whole" hidden>Use the whole area again</button>
+<p id="msg" role="status"></p>
+</aside></main>
+<style>
+#how{background:var(--deep);color:#fff;padding:clamp(28px,4vw,52px) max(16px,4vw)}
+#how>div{max-width:1240px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px 40px}
+#how h2{font-size:24px;line-height:1.15;margin:0 0 8px}#how p,#how li{color:#dbe8e4;margin:0 0 6px}#how ol{margin:0;padding-left:20px}#how a{color:#ffc19d}
+</style>
+<section id="how"><div>
+<div><h2>Get real land</h2><ol><li>In Australia, use <a href="https://elevation.fsdf.org.au" target="_blank" rel="noopener">elevation.fsdf.org.au</a>. Anywhere else, try <a href="https://opentopography.org" target="_blank" rel="noopener">opentopography.org</a> or that country's own mapping site.</li><li>Draw a small box around your site and choose the finest DEM, 1 m if there is one.</li><li>Open the .zip or .tif here.</li></ol><p>Worldwide data is often 30 m, which suits hills and valleys but is too coarse for puddles.</p></div>
+<div><h2>Bring it into SketchUp Pro</h2><ol><li>File, Import, then choose the .stl file.</li><li>In Options, set units to metres.</li><li>Make the terrain a group before you draw on it.</li></ol></div>
+<div><h2>Which file do I want?</h2><p>The .stl is real land, ready for SketchUp. The PNG is only a grey picture, for programs or extensions that ask for a height map. 8-bit works almost everywhere; 16-bit is smoother on flat land.</p></div>
+<div><h2>About the hollows</h2><p>They show dips where water could sit, worked out from land shape only. Soil, drains and rain are not included, so check them against what you saw on site.</p></div>
+</div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+<script>{
+const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t;
+let src,crop,G,mode='land',drag=null;
+const MODES=[['land','3D land'],['wet','3D hollows'],['map','Map and crop'],['grey','Height map']];
+
+// ---------- the land ----------
+// src: {w,h,z,dx,dy,name}; row 0 is north, sizes in metres, NaN = no data
+function sample(){
+  const w=220,h=160,z=new Float32Array(w*h),b=(x,y,cx,cy,r)=>Math.exp(-((x-cx)**2+(y-cy)**2)/(r*r));
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const ck=70+26*Math.sin(j/24)+j*.28;
+    z[j*w+i]=143+j*-.018+Math.abs(i-ck)*.022-3.1*Math.exp(-((i-ck)**2)/160)+5*b(i,j,205,18,48)+3*b(i,j,10,140,40)-1.3*b(i,j,160,100,15)-1*b(i,j,185,125,12)-.9*b(i,j,130,60,11)+.12*Math.sin(i*.35)*Math.cos(j*.3);
+  }
+  return{w,h,z,dx:1,dy:1,name:'sample'};
+}
+// Reads the crop as an even grid no bigger than max on its long side
+function grid(max){
+  const cw=crop[2]-crop[0],ch=crop[3]-crop[1],k=Math.min(1,(max-1)/Math.max(cw,ch));
+  const w=Math.max(2,Math.round(cw*k)+1),h=Math.max(2,Math.round(ch*k)+1),z=new Float32Array(w*h),S=src;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const x=crop[0]+cw*i/(w-1),y=crop[1]+ch*j/(h-1),x0=Math.min(S.w-2,x|0),y0=Math.min(S.h-2,y|0),u=x-x0,v=y-y0,o=y0*S.w+x0;
+    let t=0,n=0;for(const[a,q]of[[o,(1-u)*(1-v)],[o+1,u*(1-v)],[o+S.w,(1-u)*v],[o+S.w+1,u*v]])if(S.z[a]===S.z[a]&&q>0){t+=S.z[a]*q;n+=q}
+    z[j*w+i]=n?t/n:NaN;
+  }
+  // fill gaps from the nearest real height
+  const q=[];let gaps=0;for(let a=0;a<z.length;a++)z[a]===z[a]?q.push(a):gaps++;
+  if(gaps)for(let p=0;p<q.length;p++){const a=q[p],i=a%w;for(const b of[i?a-1:-1,i<w-1?a+1:-1,a-w,a+w])if(b>=0&&b<z.length&&z[b]!==z[b]){z[b]=z[a];q.push(b)}}
+  let lo=Infinity,hi=-Infinity;for(const v of z){if(v<lo)lo=v;if(v>hi)hi=v}
+  return{w,h,z,lo,hi,gaps:gaps/z.length,sx:cw*S.dx/(w-1),sy:ch*S.dy/(h-1)};
+}
+// Priority flood: how deep each hollow is before it would spill
+function hollows(g){
+  const{w,h,z}=g,f=new Float32Array(z),seen=new Uint8Array(z.length),H=[];
+  const push=a=>{let i=H.push(a)-1;while(i){const p=(i-1)>>1;if(f[H[p]]<=f[a])break;H[i]=H[p];i=p}H[i]=a};
+  const pop=()=>{const r=H[0],a=H.pop();if(H.length){let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&f[H[c+1]]<f[H[c]])c++;if(f[H[c]]>=f[a])break;H[i]=H[c];i=c}H[i]=a}return r};
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(!i||!j||i===w-1||j===h-1){const a=j*w+i;seen[a]=1;push(a)}
+  while(H.length){const a=pop(),i=a%w;for(const b of[i?a-1:-1,i<w-1?a+1:-1,a-w,a+w])if(b>=0&&b<z.length&&!seen[b]){seen[b]=1;f[b]=Math.max(z[b],f[a]);push(b)}}
+  const d=new Float32Array(z.length);let max=0;for(let a=0;a<d.length;a++){d[a]=f[a]-z[a];if(d[a]>max)max=d[a]}
+  return{d,max};
+}
+const RAMP=[[61,107,76],[126,156,84],[205,188,108],[214,146,78],[176,96,62],[240,226,205]];
+function tint(t){t=Math.max(0,Math.min(.9999,t))*(RAMP.length-1);const i=t|0,u=t-i;return RAMP[i].map((c,k)=>c+(RAMP[i+1][k]-c)*u)}
+function colour(a){
+  const g=G,t=(g.z[a]-g.lo)/((g.hi-g.lo)||1);
+  if(mode==='wet'){const d=g.wet.d[a];if(d>.05){const u=Math.min(1,d/Math.max(.3,g.wet.max));return[70-50*u,170-85*u,225-45*u]}const c=150+80*t;return[c,c*.97,c*.9]}
+  return tint(t);
+}
+function refresh(){
+  G=grid(320);G.wet=hollows(G);
+  const m=n=>n>=1000?(n/1000).toFixed(2)+' km':Math.round(n)+' m';
+  $('s1').textContent=m((G.w-1)*G.sx)+' × '+m((G.h-1)*G.sy);
+  $('s2').textContent=G.lo.toFixed(1)+' to '+G.hi.toFixed(1)+'\u00a0m';
+  $('s3').textContent=(G.hi-G.lo).toFixed(1)+' m';$('s4').textContent=G.wet.max.toFixed(2)+' m';
+  $('whole').hidden=crop[0]===0&&crop[1]===0&&crop[2]===src.w-1&&crop[3]===src.h-1;
+  count();build();draw();
+}
+function count(){
+  const cw=crop[2]-crop[0],ch=crop[3]-crop[1],k=Math.min(1,($('det').value-1)/Math.max(cw,ch)),a=Math.max(1,Math.round(cw*k)),b=Math.max(1,Math.round(ch*k));
+  $('tri').textContent=(a*b*2).toLocaleString()+' triangles, one point about every '+(cw*src.dx/a).toFixed(1)+' m';
+}
+
+// ---------- 3D view ----------
+const c3=$('c3'),c2=$('c2');let R,scene,cam,mesh,az=.6,el=.62,dist=1.5;
+try{R=new THREE.WebGLRenderer({canvas:c3,antialias:true});R.setClearColor(0x12343b);scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(38,1,.01,20);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x35524f,.55));const s=new THREE.DirectionalLight(0xfff0d8,.85);s.position.set(-1,.9,-.7);scene.add(s)}catch(e){R=null}
+function build(){
+  if(!R)return;if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
+  const{w,h,z,lo,hi}=G,L=Math.max((w-1)*G.sx,(h-1)*G.sy),ex=+$('ex').value,p=new Float32Array(w*h*3),c=new Float32Array(w*h*3),ix=[];
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=j*w+i;p[a*3]=(i-(w-1)/2)*G.sx/L;p[a*3+1]=(z[a]-(lo+hi)/2)*ex/L;p[a*3+2]=(j-(h-1)/2)*G.sy/L;const k=colour(a);c[a*3]=k[0]/255;c[a*3+1]=k[1]/255;c[a*3+2]=k[2]/255;
+    if(i<w-1&&j<h-1)ix.push(a,a+w,a+1,a+1,a+w,a+w+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
+  mesh=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));scene.add(mesh);
+}
+// ---------- flat view ----------
+let box;
+function flat(){
+  const r=c2.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1),W=c2.width=r.width*q,H=c2.height=r.height*q,x=c2.getContext('2d');
+  const{w,h,z}=G,t=document.createElement('canvas');t.width=w;t.height=h;const y=t.getContext('2d'),im=y.createImageData(w,h);
+  for(let a=0;a<w*h;a++){let k;if(mode==='grey'){const v=255*(z[a]-G.lo)/((G.hi-G.lo)||1);k=[v,v,v]}else{
+    const i=a%w,e=i<w-1?z[a+1]:z[a],s=a+w<z.length?z[a+w]:z[a],sh=Math.max(.55,Math.min(1.3,1+((z[a]-e)/G.sx+(z[a]-s)/G.sy)*-2.2));k=colour(a).map(v=>v*sh);if(G.wet.d[a]>.05)k=k.map((v,n)=>v*.35+[30,120,200][n]*.65)}
+    im.data.set([k[0],k[1],k[2],255],a*4)}
+  y.putImageData(im,0,0);
+  const pw=(w-1)*G.sx,ph=(h-1)*G.sy,top=74*q,k=Math.min((W-32*q)/pw,(H-top-44*q)/ph);
+  box={x:(W-pw*k)/2,y:top+(H-top-44*q-ph*k)/2,w:pw*k,h:ph*k,q};x.imageSmoothingQuality='high';x.drawImage(t,box.x,box.y,box.w,box.h);
+  if(mode==='map'){x.fillStyle='#fff';x.font=`600 ${15*q}px Outfit,sans-serif`;x.textAlign='right';x.fillText('North is up',box.x+box.w-8*q,box.y+20*q);
+    if(drag&&drag.b){const[a,b,c,d]=drag.b;x.strokeStyle='#fff';x.lineWidth=2*q;x.setLineDash([7*q,5*q]);x.strokeRect(a,b,c-a,d-b)}}
+}
+function draw(){
+  const three=mode==='land'||mode==='wet';c3.hidden=!three;c2.hidden=three;$('zoom').hidden=!three||!R;
+  $('hint').textContent=mode==='map'?'Drag a box to keep only your site. Blue marks hollows.':mode==='grey'?'Black is lowest, white is highest.':!R?'3D is not available in this browser. Use Map and crop.':mode==='wet'?'Blue marks dips where water could sit.':'Drag to turn. Pinch or scroll to zoom.';
+  if(!three)return flat();if(!R)return;
+  const r=$('view').getBoundingClientRect();R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;
+  const d=dist*Math.max(1,1.25/cam.aspect);cam.position.set(Math.sin(az)*Math.cos(el)*d,Math.sin(el)*d,Math.cos(az)*Math.cos(el)*d);cam.lookAt(0,-.02,0);cam.updateProjectionMatrix();R.render(scene,cam);
+}
+function tabs(){$('tabs').innerHTML=MODES.map(([k,t])=>`<button id="t-${k}" aria-pressed="${k===mode}">${t}</button>`).join('')}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.id.slice(2);tabs();build();draw();$('t-'+mode).focus()};
+const P=new Map();let pinch=0;const zoom=f=>{dist=Math.max(.35,Math.min(4,dist*f));draw()};
+c3.onpointerdown=e=>{c3.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);pinch=0};
+c3.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];P.set(e.pointerId,n);
+  if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d);pinch=d;return}
+  az-=(n[0]-o[0])*.008;el=Math.max(.06,Math.min(1.5,el+(n[1]-o[1])*.006));draw()};
+c3.onpointerup=c3.onpointercancel=e=>{P.delete(e.pointerId);pinch=0};
+c3.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.1:.9)},{passive:false});
+$('zin').onclick=()=>zoom(.8);$('zout').onclick=()=>zoom(1.25);
+const at=e=>{const r=c2.getBoundingClientRect(),b=box;return[Math.max(b.x,Math.min(b.x+b.w,(e.clientX-r.left)*b.q)),Math.max(b.y,Math.min(b.y+b.h,(e.clientY-r.top)*b.q))]};
+c2.onpointerdown=e=>{if(mode!=='map')return;c2.setPointerCapture(e.pointerId);drag={s:at(e)}};
+c2.onpointermove=e=>{if(!drag)return;const[a,b]=drag.s,[c,d]=at(e);drag.b=[Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d)];flat()};
+c2.onpointercancel=()=>{drag=null;draw()};
+c2.onpointerup=()=>{const b=drag&&drag.b;drag=null;if(!b)return;const W=crop[2]-crop[0],H=crop[3]-crop[1],n=[crop[0]+W*(b[0]-box.x)/box.w,crop[1]+H*(b[1]-box.y)/box.h,crop[0]+W*(b[2]-box.x)/box.w,crop[1]+H*(b[3]-box.y)/box.h].map(Math.round);
+  if(n[2]-n[0]<4||n[3]-n[1]<4){say('That box is too small. Try a bigger one.');return draw()}crop=n;say('Cropped to your box.');refresh()};
+$('whole').onclick=()=>{crop=[0,0,src.w-1,src.h-1];say('');refresh()};
+const exo=()=>$('exo').textContent=$('ex').value==='1'?'1× true height':$('ex').value+'× (not true height)';
+$('ex').oninput=()=>{exo();build();draw()};$('det').onchange=count;
+
+// ---------- opening files ----------
+function use(s,isImg){
+  let ok=false;for(const v of s.z)if(v===v){ok=true;break}
+  if(!ok||s.w<2||s.h<2)throw Error('This file has no heights in it.');
+  src=s;crop=[0,0,s.w-1,s.h-1];$('img').hidden=!isImg;$('name').textContent=s.name;refresh();
+  say(G.gaps>.001?Math.max(1,Math.round(G.gaps*100))+'% of this area had no data, so it was filled from the nearest height.':'Your land is loaded.');
+}
+async function tif(buf,name){
+  const im=await(await GeoTIFF.fromArrayBuffer(buf)).getImage(),W=im.getWidth(),H=im.getHeight(),k=Math.min(1,3000/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);
+  if(im.getSamplesPerPixel()>=3)throw Error('This .tif is a colour photo, not heights. Choose the DEM file.');
+  const r=(await im.readRasters({samples:[0],width:w,height:h}))[0],nd=im.getGDALNoData(),z=Float32Array.from(r,v=>v===nd||Math.abs(v)>12000?NaN:v);
+  let dx,dy;try{[dx,dy]=im.getResolution().map(Math.abs)}catch(e){throw Error('This .tif has no map scale in it. Look for the original DEM file.')}
+  const key=im.getGeoKeys()||{};
+  if(key.GTModelTypeGeoKey===2||(!key.GTModelTypeGeoKey&&dx<.01)){const b=im.getBoundingBox(),la=(b[1]+b[3])/2*Math.PI/180;dx*=111320*Math.cos(la);dy*=110950}
+  use({w,h,z,dx:dx*W/w,dy:dy*H/h,name});
+}
+function asc(t,name){
+  const tok=t.trim().split(/\s+/),o={};let p=0;while(/^[a-z]/i.test(tok[p])&&!/^nan$/i.test(tok[p])){o[tok[p].toLowerCase()]=+tok[p+1];p+=2}
+  const w=o.ncols,h=o.nrows;if(!w||!h||!o.cellsize||tok.length-p<w*h)throw Error('This .asc file is not complete.');
+  const z=new Float32Array(w*h);for(let i=0;i<z.length;i++){const v=+tok[p+i];z[i]=v===o.nodata_value?NaN:v}
+  let dx=o.cellsize,dy=dx;if(dx<.01){const la=((o.yllcorner??o.yllcenter??0)+h*dx/2)*Math.PI/180;dx*=111320*Math.cos(la);dy*=110950}
+  use({w,h,z,dx,dy,name});
+}
+let pic;
+async function image(blob,name){
+  const b=await createImageBitmap(blob),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(2,b.width*k);c.height=Math.max(2,b.height*k);
+  const x=c.getContext('2d');x.drawImage(b,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data,g=new Float32Array(c.width*c.height);
+  for(let i=0;i<g.length;i++)g[i]=(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114)/255;pic={g,w:c.width,h:c.height,name};scale();
+}
+function scale(){const lo=+$('ilo').value,hi=+$('ihi').value,W=+$('iw').value;if(!(W>0)||!(hi>lo))return say('Highest must be more than lowest, and width more than 0.');const d=W/(pic.w-1);use({w:pic.w,h:pic.h,z:pic.g.map(v=>lo+v*(hi-lo)),dx:d,dy:d,name:pic.name},true)}
+for(const i of['iw','ilo','ihi'])$(i).onchange=()=>pic&&scale();
+async function open(f,name=f.name){
+  say('Opening '+name+'…');
+  try{const e=name.split('.').pop().toLowerCase();
+    if(e==='zip'){const z=await JSZip.loadAsync(f),all=Object.values(z.files).filter(o=>!o.dir&&/\.(tiff?|asc)$/i.test(o.name)&&!/__MACOSX/.test(o.name));
+      if(!all.length)throw Error('No .tif or .asc land file was found in that zip.');
+      let best,size=-1;for(const o of all){const b=await o.async('blob');if(b.size>size){best=[b,o.name.split('/').pop()];size=b.size}}
+      await open(best[0],best[1]);if(all.length>1&&src.name===best[1])say('The zip has '+all.length+' land files, and the biggest one is open. If your site is missing, unzip it and open the others.');return}
+    if(e==='tif'||e==='tiff')await tif(await f.arrayBuffer(),name);else if(e==='asc')asc(await f.text(),name);else if(/^(png|jpe?g)$/.test(e))await image(f,name);
+    else throw Error('Use a .tif, .asc, .zip, .png or .jpg file.');
+  }catch(x){say('Could not open it. '+(x.message||x))}
+}
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)open(f)};
+addEventListener('dragover',e=>{e.preventDefault();$('view').classList.add('drop')});addEventListener('dragleave',e=>{if(!e.relatedTarget)$('view').classList.remove('drop')});
+addEventListener('drop',e=>{e.preventDefault();$('view').classList.remove('drop');const f=e.dataTransfer.files[0];if(f)open(f)});
+
+// ---------- saving ----------
+// Binary STL in metres: x east, y north, z up, lowest point at 0
+function stl(){
+  const g=grid(+$('det').value),{w,h,z,lo}=g,ex=+$('ex').value,solid=$('base').checked,B=-Math.max(1,(g.hi-lo)*ex*.25),V=(i,j)=>[i*g.sx,(h-1-j)*g.sy,(z[j*w+i]-lo)*ex],T=[];
+  for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=V(i,j),b=V(i+1,j),c=V(i,j+1),d=V(i+1,j+1);T.push([c,d,b],[c,b,a])}
+  if(solid){const e=[];for(let i=0;i<w-1;i++)e.push(V(i,h-1));for(let j=h-1;j>0;j--)e.push(V(w-1,j));for(let i=w-1;i>0;i--)e.push(V(i,0));for(let j=0;j<h-1;j++)e.push(V(0,j));
+    const m=[(w-1)*g.sx/2,(h-1)*g.sy/2,B];e.forEach((p,n)=>{const q=e[(n+1)%e.length],p0=[p[0],p[1],B],q0=[q[0],q[1],B];T.push([p0,q0,q],[p0,q,p],[m,q0,p0])})}
+  const D=new DataView(new ArrayBuffer(84+T.length*50));D.setUint32(80,T.length,true);let o=84;
+  for(const[a,b,c]of T){const u=b.map((v,k)=>v-a[k]),v=c.map((q,k)=>q-a[k]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;
+    for(const q of[n.map(q=>q/l),a,b,c])for(const f of q){D.setFloat32(o,f,true);o+=4}o+=2}
+  return{data:D.buffer,lo};
+}
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+async function png(bits){
+  const g=grid(2048),B=bits/8,M=2**bits-1,row=g.w*B+1,raw=new Uint8Array(row*g.h);
+  for(let j=0;j<g.h;j++)for(let i=0;i<g.w;i++){const v=Math.round((g.z[j*g.w+i]-g.lo)/((g.hi-g.lo)||1)*M),o=j*row+1+i*B;if(B===2){raw[o]=v>>8;raw[o+1]=v&255}else raw[o]=v}
+  const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const chunk=(t,d)=>{const u=new Uint8Array(12+d.length),v=new DataView(u.buffer);v.setUint32(0,d.length);for(let i=0;i<4;i++)u[4+i]=t.charCodeAt(i);u.set(d,8);let c=~0>>>0;for(let i=4;i<8+d.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);v.setUint32(8+d.length,~c>>>0);return u};
+  const hd=new Uint8Array(13),v=new DataView(hd.buffer);v.setUint32(0,g.w);v.setUint32(4,g.h);hd[8]=bits;
+  return{data:new Blob([new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',hd),chunk('IDAT',z),chunk('IEND',new Uint8Array(0))]),g};
+}
+const stem=()=>src.name.replace(/\.[^.]+$/,'').replace(/[^\w-]+/g,'_').slice(0,60)||'land';
+async function save(filename,data,done){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say(done);
+}
+$('stl').onclick=()=>{say('Making the terrain…');setTimeout(()=>{const s=stl(),x=$('ex').value;save(stem()+'_terrain_'+x+'x.stl',s.data,'Saved. Import it in metres. Height 0 in SketchUp is '+s.lo.toFixed(2)+' m on the real land.')},30)};
+for(const b of[8,16])$('p'+b).onclick=async()=>{say('Making the picture…');const p=await png(b),W=(p.g.w-1)*p.g.sx,H=(p.g.h-1)*p.g.sy;save(stem()+'_heightmap_'+b+'bit.png',p.data,`Saved. Write this down: ${W.toFixed(1)} × ${H.toFixed(1)} m, black is ${p.g.lo.toFixed(2)} m, white is ${p.g.hi.toFixed(2)} m.`)};
+
+function start(){tabs();exo();src=sample();crop=[0,0,src.w-1,src.h-1];refresh()}
+start();
+if(parent!==window){$('back').hidden=false;$('back').onclick=()=>parent.postMessage('terrax-close',location.origin)}
+const ro=new ResizeObserver(()=>G&&draw());ro.observe($('view'));
+}</script></body></html>
