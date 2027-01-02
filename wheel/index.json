@@ -110,5 +110,965 @@
   "ratio": 1.069,
   "credit": "(c) Andrew Allen, some rights reserved (CC BY)",
   "page": "https://www.inaturalist.org/observations/89279800"
+ },
+ "5231190": {
+  "name": "House sparrow",
+  "sci": "Passer domesticus",
+  "file": "house-sparrow.webp",
+  "ratio": 1.346,
+  "credit": "Irene, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/255108840"
+ },
+ "9752617": {
+  "name": "Great egret",
+  "sci": "Ardea alba",
+  "file": "great-egret.webp",
+  "ratio": 0.827,
+  "credit": "(c) Robert Roach, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/285486246"
+ },
+ "2490719": {
+  "name": "Blackbird",
+  "sci": "Turdus merula",
+  "file": "blackbird.webp",
+  "ratio": 0.785,
+  "credit": "(c) Codrin Bucur, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/110684075"
+ },
+ "9705453": {
+  "name": "Great tit",
+  "sci": "Parus major",
+  "file": "great-tit.webp",
+  "ratio": 1.707,
+  "credit": "(c) William Stephens, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/144741127"
+ },
+ "2494686": {
+  "name": "European goldfinch",
+  "sci": "Carduelis carduelis",
+  "file": "european-goldfinch.webp",
+  "ratio": 0.864,
+  "credit": "(c) AnnaOLL, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/338003787"
+ },
+ "2492462": {
+  "name": "European robin",
+  "sci": "Erithacus rubecula",
+  "file": "european-robin.webp",
+  "ratio": 0.552,
+  "credit": "(c) Nigel Voaden, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/8640718"
+ },
+ "2475532": {
+  "name": "Common kingfisher",
+  "sci": "Alcedo atthis",
+  "file": "common-kingfisher.webp",
+  "ratio": 0.914,
+  "credit": "(c) SteveM4560, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/197233516"
+ },
+ "5229490": {
+  "name": "Eurasian magpie",
+  "sci": "Pica pica",
+  "file": "eurasian-magpie.webp",
+  "ratio": 0.718,
+  "credit": "(c) David Kleuker, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/207398172"
+ },
+ "5232437": {
+  "name": "Canada goose",
+  "sci": "Branta canadensis",
+  "file": "canada-goose.webp",
+  "ratio": 1.169,
+  "credit": "(c) Tser, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/333826594"
+ },
+ "2490384": {
+  "name": "Northern cardinal",
+  "sci": "Cardinalis cardinalis",
+  "file": "northern-cardinal.webp",
+  "ratio": 1.186,
+  "credit": "(c) MarvalPhotography19, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/353314497"
+ },
+ "2482593": {
+  "name": "Blue jay",
+  "sci": "Cyanocitta cristata",
+  "file": "blue-jay.webp",
+  "ratio": 2.435,
+  "credit": "(c) oksanaetal, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/247521248"
+ },
+ "9510564": {
+  "name": "American robin",
+  "sci": "Turdus migratorius",
+  "file": "american-robin.webp",
+  "ratio": 1.204,
+  "credit": "(c) Seth Wollney, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/204775467"
+ },
+ "2476674": {
+  "name": "Anna's hummingbird",
+  "sci": "Calypte anna",
+  "file": "anna-s-hummingbird.webp",
+  "ratio": 1.842,
+  "credit": "(c) Marcel_Pepin, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/183089160"
+ },
+ "2480446": {
+  "name": "Bald eagle",
+  "sci": "Haliaeetus leucocephalus",
+  "file": "bald-eagle.webp",
+  "ratio": 1.202,
+  "credit": "(c) Matt Felperin, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/193272057"
+ },
+ "2481912": {
+  "name": "White stork",
+  "sci": "Ciconia ciconia",
+  "file": "white-stork.webp",
+  "ratio": 0.964,
+  "credit": "(c) Вячеслав Юсупов, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/331422707"
+ },
+ "2481106": {
+  "name": "Andean flamingo",
+  "sci": "Phoenicoparrus andinus",
+  "file": "andean-flamingo.webp",
+  "ratio": 0.711,
+  "credit": "(c) Manuel Vicente Miranda del Solar, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/150702998"
+ },
+ "2495150": {
+  "name": "Ostrich",
+  "sci": "Struthio camelus",
+  "file": "ostrich.webp",
+  "ratio": 0.805,
+  "credit": "Dave Brown, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/190372900"
+ },
+ "5228229": {
+  "name": "Grey crowned crane",
+  "sci": "Balearica regulorum",
+  "file": "grey-crowned-crane.webp",
+  "ratio": 0.764,
+  "credit": "Dave Brown, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/341109218"
+ },
+ "2475360": {
+  "name": "Lilac-breasted roller",
+  "sci": "Coracias caudatus",
+  "file": "lilac-breasted-roller.webp",
+  "ratio": 1.672,
+  "credit": "(c) Alan Manson, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/328612787"
+ },
+ "2479226": {
+  "name": "Rose-ringed parakeet",
+  "sci": "Psittacula krameri",
+  "file": "rose-ringed-parakeet.webp",
+  "ratio": 1.045,
+  "credit": "(c) Paul Lewis, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/340036074"
+ },
+ "9451184": {
+  "name": "Indian peafowl",
+  "sci": "Pavo cristatus",
+  "file": "indian-peafowl.webp",
+  "ratio": 1.337,
+  "credit": "Krista Maxwell, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/51322771"
+ },
+ "5228328": {
+  "name": "White-throated kingfisher",
+  "sci": "Halcyon smyrnensis",
+  "file": "white-throated-kingfisher.webp",
+  "ratio": 1.637,
+  "credit": "(c) John Brew, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/39199750"
+ },
+ "2479686": {
+  "name": "Rainbow lorikeet",
+  "sci": "Trichoglossus moluccanus",
+  "file": "rainbow-lorikeet.webp",
+  "ratio": 1.366,
+  "credit": "(c) Kristiina Hurme, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/273634"
+ },
+ "2487029": {
+  "name": "Tūī",
+  "sci": "Prosthemadera novaeseelandiae",
+  "file": "tui.webp",
+  "ratio": 1.143,
+  "credit": "Di and Gordon Purdie, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/272855084"
+ },
+ "2482755": {
+  "name": "Great kiskadee",
+  "sci": "Pitangus sulphuratus",
+  "file": "great-kiskadee.webp",
+  "ratio": 1.39,
+  "credit": "(c) Rodrigo Paiva Lázaro, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/87482329"
+ },
+ "2481353": {
+  "name": "Atlantic puffin",
+  "sci": "Fratercula arctica",
+  "file": "atlantic-puffin.webp",
+  "ratio": 1.131,
+  "credit": "(c) Huey, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/289718369"
+ },
+ "2480978": {
+  "name": "Blue-footed booby",
+  "sci": "Sula nebouxii",
+  "file": "blue-footed-booby.webp",
+  "ratio": 0.893,
+  "credit": "(c) Cristina Olivares Collado, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/254256090"
+ },
+ "5219243": {
+  "name": "Red fox",
+  "sci": "Vulpes vulpes",
+  "file": "red-fox.webp",
+  "ratio": 1.522,
+  "credit": "Terry Brunholtz, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/327531235"
+ },
+ "5219616": {
+  "name": "European hedgehog",
+  "sci": "Erinaceus europaeus",
+  "file": "european-hedgehog.webp",
+  "ratio": 1.501,
+  "credit": "(c) Justin Cormack, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/121297251"
+ },
+ "2436940": {
+  "name": "European rabbit",
+  "sci": "Oryctolagus cuniculus",
+  "file": "european-rabbit.webp",
+  "ratio": 1.011,
+  "credit": "(c) Alexis Lours, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/83624539"
+ },
+ "5219681": {
+  "name": "Eastern grey squirrel",
+  "sci": "Sciurus carolinensis",
+  "file": "eastern-grey-squirrel.webp",
+  "ratio": 0.732,
+  "credit": "(c) Mila C., some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/104976531"
+ },
+ "5219153": {
+  "name": "Coyote",
+  "sci": "Canis latrans",
+  "file": "coyote.webp",
+  "ratio": 1.432,
+  "credit": "(c) Kevin Lynch, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/38619550"
+ },
+ "5220114": {
+  "name": "Reindeer",
+  "sci": "Rangifer tarandus",
+  "file": "reindeer.webp",
+  "ratio": 0.773,
+  "credit": "(c) EstebanMH, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/395264849"
+ },
+ "2440940": {
+  "name": "Moose",
+  "sci": "Alces alces",
+  "file": "moose.webp",
+  "ratio": 1.184,
+  "credit": "(c) Alan Kneidel, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/122589133"
+ },
+ "5220086": {
+  "name": "Humpback whale",
+  "sci": "Megaptera novaeangliae",
+  "file": "humpback-whale.webp",
+  "ratio": 1.723,
+  "credit": "Astrid Osborne, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/394340231"
+ },
+ "5219436": {
+  "name": "Leopard",
+  "sci": "Panthera pardus",
+  "file": "leopard.webp",
+  "ratio": 1.692,
+  "credit": "Лариса Артемьева, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/108292969"
+ },
+ "5219404": {
+  "name": "Lion",
+  "sci": "Panthera leo",
+  "file": "lion.webp",
+  "ratio": 1.702,
+  "credit": "Dave Brown, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/95286309"
+ },
+ "2441205": {
+  "name": "Giraffe",
+  "sci": "Giraffa camelopardalis",
+  "file": "giraffe.webp",
+  "ratio": 0.491,
+  "credit": "(c) karliatje, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/274592125"
+ },
+ "2435350": {
+  "name": "African elephant",
+  "sci": "Loxodonta africana",
+  "file": "african-elephant.webp",
+  "ratio": 1.458,
+  "credit": "(c) dhfischer, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/58665742"
+ },
+ "2436603": {
+  "name": "Long-tailed macaque",
+  "sci": "Macaca fascicularis",
+  "file": "long-tailed-macaque.webp",
+  "ratio": 0.839,
+  "credit": "(c) nbasargin, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/152537818"
+ },
+ "5220192": {
+  "name": "Vicuña",
+  "sci": "Vicugna vicugna",
+  "file": "vicuna.webp",
+  "ratio": 0.695,
+  "credit": "(c) Wairambar Rainforest, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/368253992"
+ },
+ "2436353": {
+  "name": "Brown-throated sloth",
+  "sci": "Bradypus variegatus",
+  "file": "brown-throated-sloth.webp",
+  "ratio": 0.579,
+  "credit": "(c) Diogo Luiz, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/40336236"
+ },
+ "5786666": {
+  "name": "Capybara",
+  "sci": "Hydrochoerus hydrochaeris",
+  "file": "capybara.webp",
+  "ratio": 1.642,
+  "credit": "(c) Gabriel Jovêncio Ribeiro, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/329880895"
+ },
+ "2433875": {
+  "name": "European badger",
+  "sci": "Meles meles",
+  "file": "european-badger.webp",
+  "ratio": 0.757,
+  "credit": "(c) mark.wilkinson1, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/5723"
+ },
+ "5218655": {
+  "name": "Grey-headed flying fox",
+  "sci": "Pteropus poliocephalus",
+  "file": "grey-headed-flying-fox.webp",
+  "ratio": 0.555,
+  "credit": "Barb, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/175335774"
+ },
+ "2440301": {
+  "name": "Common wombat",
+  "sci": "Vombatus ursinus",
+  "file": "common-wombat.webp",
+  "ratio": 1.728,
+  "credit": "(c) Barry Stewart, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/381755705"
+ },
+ "2443002": {
+  "name": "Pond slider",
+  "sci": "Trachemys scripta",
+  "file": "pond-slider.webp",
+  "ratio": 1.035,
+  "credit": "Glenn Berry, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/73968070"
+ },
+ "9537238": {
+  "name": "Common house gecko",
+  "sci": "Hemidactylus frenatus",
+  "file": "common-house-gecko.webp",
+  "ratio": 1.873,
+  "credit": "(c) Corey Farwell, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/345212601"
+ },
+ "2459658": {
+  "name": "Green iguana",
+  "sci": "Iguana iguana",
+  "file": "green-iguana.webp",
+  "ratio": 1.186,
+  "credit": "(c) Richard Stovall, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/13085946"
+ },
+ "2469188": {
+  "name": "Common wall lizard",
+  "sci": "Podarcis muralis",
+  "file": "common-wall-lizard.webp",
+  "ratio": 2.932,
+  "credit": "(c) Bernd De Bosscher, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/358451853"
+ },
+ "9125207": {
+  "name": "Oriental garden lizard",
+  "sci": "Calotes versicolor",
+  "file": "oriental-garden-lizard.webp",
+  "ratio": 3.146,
+  "credit": "(c) Kseniia Marianna Prondzynska, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/199990953"
+ },
+ "2449051": {
+  "name": "Common chameleon",
+  "sci": "Chamaeleo chamaeleon",
+  "file": "common-chameleon.webp",
+  "ratio": 0.807,
+  "credit": "(c) Ella Savitsky, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/353753169"
+ },
+ "2462522": {
+  "name": "Shingleback",
+  "sci": "Tiliqua rugosa",
+  "file": "shingleback.webp",
+  "ratio": 1.687,
+  "credit": "(c) dhfischer, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/54970569"
+ },
+ "2470685": {
+  "name": "Asian water monitor",
+  "sci": "Varanus salvator",
+  "file": "asian-water-monitor.webp",
+  "ratio": 1.315,
+  "credit": "Jean-Paul Boerekamps, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/68685284"
+ },
+ "2431776": {
+  "name": "Fire salamander",
+  "sci": "Salamandra salamandra",
+  "file": "fire-salamander.webp",
+  "ratio": 1.225,
+  "credit": "(c) carnifex, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/110282789"
+ },
+ "5217160": {
+  "name": "Common toad",
+  "sci": "Bufo bufo",
+  "file": "common-toad.webp",
+  "ratio": 1.333,
+  "credit": "Gustavo Ciacco, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/51356301"
+ },
+ "2426805": {
+  "name": "Common frog",
+  "sci": "Rana temporaria",
+  "file": "common-frog.webp",
+  "ratio": 1.223,
+  "credit": "(c) Lera Miles, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/92773375"
+ },
+ "2427091": {
+  "name": "American bullfrog",
+  "sci": "Lithobates catesbeianus",
+  "file": "american-bullfrog.webp",
+  "ratio": 1.56,
+  "credit": "(c) Blake Ross, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/383794869"
+ },
+ "5216933": {
+  "name": "Cane toad",
+  "sci": "Rhinella marina",
+  "file": "cane-toad.webp",
+  "ratio": 1.109,
+  "credit": "(c) Ryan van Huyssteen, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/333509742"
+ },
+ "2422538": {
+  "name": "Asian common toad",
+  "sci": "Duttaphrynus melanostictus",
+  "file": "asian-common-toad.webp",
+  "ratio": 1.0,
+  "credit": "georgiasteel, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/139512438"
+ },
+ "10842219": {
+  "name": "Green tree frog",
+  "sci": "Litoria caerulea",
+  "file": "green-tree-frog.webp",
+  "ratio": 1.573,
+  "credit": "(c) Rod Lowther, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/73590179"
+ },
+ "2428197": {
+  "name": "Red-eyed tree frog",
+  "sci": "Agalychnis callidryas",
+  "file": "red-eyed-tree-frog.webp",
+  "ratio": 1.199,
+  "credit": "(c) Luke Padon, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/167258822"
+ },
+ "2427573": {
+  "name": "European tree frog",
+  "sci": "Hyla arborea",
+  "file": "european-tree-frog.webp",
+  "ratio": 1.879,
+  "credit": "(c) Georg Haberfellner, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/152170171"
+ },
+ "7642610": {
+  "name": "Plain tiger",
+  "sci": "Danaus chrysippus",
+  "file": "plain-tiger.webp",
+  "ratio": 1.009,
+  "credit": "(c) Nicola Zannino, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/15824331"
+ },
+ "4990191": {
+  "name": "Seven-spot ladybird",
+  "sci": "Coccinella septempunctata",
+  "file": "seven-spot-ladybird.webp",
+  "ratio": 1.618,
+  "credit": "(c) Gavin Slater, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/110733852"
+ },
+ "4299368": {
+  "name": "Painted lady",
+  "sci": "Vanessa cardui",
+  "file": "painted-lady.webp",
+  "ratio": 0.986,
+  "credit": "Irene, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/341559440"
+ },
+ "1898286": {
+  "name": "Red admiral",
+  "sci": "Vanessa atalanta",
+  "file": "red-admiral.webp",
+  "ratio": 1.302,
+  "credit": "(c) Thomas Boe, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/303208639"
+ },
+ "1340503": {
+  "name": "Buff-tailed bumblebee",
+  "sci": "Bombus terrestris",
+  "file": "buff-tailed-bumblebee.webp",
+  "ratio": 0.77,
+  "credit": "(c) William Harland, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/391055114"
+ },
+ "4535827": {
+  "name": "Peacock butterfly",
+  "sci": "Aglais io",
+  "file": "peacock-butterfly.webp",
+  "ratio": 1.29,
+  "credit": "(c) Cheongweei Gan, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/313591110"
+ },
+ "1938069": {
+  "name": "Lime butterfly",
+  "sci": "Papilio demoleus",
+  "file": "lime-butterfly.webp",
+  "ratio": 1.063,
+  "credit": "(c) Ansil B.R., some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/92135107"
+ },
+ "1427721": {
+  "name": "Scarlet dragonfly",
+  "sci": "Crocothemis erythraea",
+  "file": "scarlet-dragonfly.webp",
+  "ratio": 1.12,
+  "credit": "(c) SteveM4560, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/305750334"
+ },
+ "11701883": {
+  "name": "Gulf fritillary",
+  "sci": "Agraulis vanillae",
+  "file": "gulf-fritillary.webp",
+  "ratio": 1.379,
+  "credit": "(c) Thomas Koffel, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/4586186"
+ },
+ "5140214": {
+  "name": "Common blue",
+  "sci": "Polyommatus icarus",
+  "file": "common-blue.webp",
+  "ratio": 1.522,
+  "credit": "(c) SteveM4560, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/161404255"
+ },
+ "6258028": {
+  "name": "Praying mantis",
+  "sci": "Mantis religiosa",
+  "file": "praying-mantis.webp",
+  "ratio": 1.113,
+  "credit": "(c) JR Ferrer-Paris, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/287464484"
+ },
+ "5358748": {
+  "name": "White clover",
+  "sci": "Trifolium repens",
+  "file": "white-clover.webp",
+  "ratio": 0.741,
+  "credit": "(c) Sandy Wolkenberg, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/48588712"
+ },
+ "2925303": {
+  "name": "Lantana",
+  "sci": "Lantana camara",
+  "file": "lantana.webp",
+  "ratio": 1.167,
+  "credit": "Drew Baxter, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/193447259"
+ },
+ "5394163": {
+  "name": "Dandelion",
+  "sci": "Taraxacum officinale",
+  "file": "dandelion.webp",
+  "ratio": 1.253,
+  "credit": "(c) Jason Grant, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/78075399"
+ },
+ "7999386": {
+  "name": "Beach morning glory",
+  "sci": "Ipomoea pes-caprae",
+  "file": "beach-morning-glory.webp",
+  "ratio": 1.501,
+  "credit": "(c) Yung-Lun Lin, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/256460937"
+ },
+ "2888380": {
+  "name": "California poppy",
+  "sci": "Eschscholzia californica",
+  "file": "california-poppy.webp",
+  "ratio": 0.959,
+  "credit": "(c) Jon Sullivan, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/3808013"
+ },
+ "5637947": {
+  "name": "King protea",
+  "sci": "Protea cynaroides",
+  "file": "king-protea.webp",
+  "ratio": 0.887,
+  "credit": "(c) Manuel R Popp, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/108176228"
+ },
+ "5384200": {
+  "name": "Saguaro",
+  "sci": "Carnegiea gigantea",
+  "file": "saguaro.webp",
+  "ratio": 0.263,
+  "credit": "(c) John Brew, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/22157636"
+ },
+ "2882449": {
+  "name": "Sacred lotus",
+  "sci": "Nelumbo nucifera",
+  "file": "sacred-lotus.webp",
+  "ratio": 1.083,
+  "credit": "(c) Radek Walkowiak, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/30360142"
+ },
+ "2956176": {
+  "name": "Royal poinciana",
+  "sci": "Delonix regia",
+  "file": "royal-poinciana.webp",
+  "ratio": 0.713,
+  "credit": "(c) Lucas Kaminski, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/102367314"
+ },
+ "6428353": {
+  "name": "Fireweed",
+  "sci": "Chamaenerion angustifolium",
+  "file": "fireweed.webp",
+  "ratio": 0.63,
+  "credit": "(c) christine123, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/8877766"
+ },
+ "3185393": {
+  "name": "Pōhutukawa",
+  "sci": "Metrosideros excelsa",
+  "file": "pohutukawa.webp",
+  "ratio": 1.239,
+  "credit": "(c) wild_wind, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/63617027"
+ },
+ "8144360": {
+  "name": "Old man banksia",
+  "sci": "Banksia serrata",
+  "file": "old-man-banksia.webp",
+  "ratio": 1.143,
+  "credit": "(c) Bryce Watts-Parker, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/209044500"
+ },
+ "8353146": {
+  "name": "Purple saxifrage",
+  "sci": "Saxifraga oppositifolia",
+  "file": "purple-saxifrage.webp",
+  "ratio": 1.369,
+  "credit": "(c) Étienne Léveillé-Bourret, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/30551502"
+ },
+ "9515886": {
+  "name": "Barn swallow",
+  "sci": "Hirundo rustica",
+  "file": "barn-swallow.webp",
+  "ratio": 0.991,
+  "credit": "no rights reserved, uploaded by Robbie Hannawacker",
+  "page": "https://www.inaturalist.org/photos/8209375"
+ },
+ "9761484": {
+  "name": "Mallard",
+  "sci": "Anas platyrhynchos",
+  "file": "mallard.webp",
+  "ratio": 0.879,
+  "credit": "joy4birds, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/353937898"
+ },
+ "9797180": {
+  "name": "Grey heron",
+  "sci": "Ardea cinerea",
+  "file": "grey-heron.webp",
+  "ratio": 0.682,
+  "credit": "Лариса Артемьева, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/135807134"
+ },
+ "2489005": {
+  "name": "Common myna",
+  "sci": "Acridotheres tristis",
+  "file": "common-myna.webp",
+  "ratio": 0.855,
+  "credit": "(c) David F. Belmonte, some rights reserved (CC BY), uploaded by David F. Belmonte",
+  "page": "https://www.inaturalist.org/photos/112489365"
+ },
+ "2487879": {
+  "name": "Blue tit",
+  "sci": "Cyanistes caeruleus",
+  "file": "blue-tit.webp",
+  "ratio": 1.436,
+  "credit": "(c) pete beard, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/photos/405357261"
+ },
+ "2498415": {
+  "name": "Hoopoe",
+  "sci": "Upupa epops",
+  "file": "hoopoe.webp",
+  "ratio": 1.116,
+  "credit": "(c) Adam Golenia, some rights reserved (CC BY), uploaded by Adam Golenia",
+  "page": "https://www.inaturalist.org/photos/309058523"
+ },
+ "4352332": {
+  "name": "Greater flamingo",
+  "sci": "Phoenicopterus roseus",
+  "file": "greater-flamingo.webp",
+  "ratio": 0.8,
+  "credit": "Chuck Wilson, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/254621857"
+ },
+ "2475648": {
+  "name": "Laughing kookaburra",
+  "sci": "Dacelo novaeguineae",
+  "file": "laughing-kookaburra.webp",
+  "ratio": 1.637,
+  "credit": "(c) I Am birdsaspoetry.com , some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/photos/112445204"
+ },
+ "2489450": {
+  "name": "Australian magpie",
+  "sci": "Gymnorhina tibicen",
+  "file": "australian-magpie.webp",
+  "ratio": 1.167,
+  "credit": "(c) Donald Davesne, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/199550250"
+ },
+ "2479888": {
+  "name": "Sulphur-crested cockatoo",
+  "sci": "Cacatua galerita",
+  "file": "sulphur-crested-cockatoo.webp",
+  "ratio": 0.886,
+  "credit": "(c) Tim, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/54235143"
+ },
+ "2498344": {
+  "name": "Black swan",
+  "sci": "Cygnus atratus",
+  "file": "black-swan.webp",
+  "ratio": 0.682,
+  "credit": "(c) Gerardo Chavarri, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/23041671"
+ },
+ "8211070": {
+  "name": "Red squirrel",
+  "sci": "Sciurus vulgaris",
+  "file": "red-squirrel.webp",
+  "ratio": 1.366,
+  "credit": "(c) Blondinrikard Fröberg, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/photos/178305326"
+ },
+ "7705930": {
+  "name": "Wild boar",
+  "sci": "Sus scrofa",
+  "file": "wild-boar.webp",
+  "ratio": 1.349,
+  "credit": "(c) Donald Davesne, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/333334538"
+ },
+ "2440958": {
+  "name": "Red deer",
+  "sci": "Cervus elaphus",
+  "file": "red-deer.webp",
+  "ratio": 1.069,
+  "credit": "(c) Frank Sengpiel, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/97986520"
+ },
+ "5218786": {
+  "name": "Raccoon",
+  "sci": "Procyon lotor",
+  "file": "raccoon.webp",
+  "ratio": 0.982,
+  "credit": "(c) Annika Lindqvist, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/2760350"
+ },
+ "2440965": {
+  "name": "White-tailed deer",
+  "sci": "Odocoileus virginianus",
+  "file": "white-tailed-deer.webp",
+  "ratio": 1.024,
+  "credit": "Jason Leduc, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/216451463"
+ },
+ "5219303": {
+  "name": "Arctic fox",
+  "sci": "Vulpes lagopus",
+  "file": "arctic-fox.webp",
+  "ratio": 1.497,
+  "credit": "(c) Emma, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/photos/388749029"
+ },
+ "2440892": {
+  "name": "Plains zebra",
+  "sci": "Equus quagga",
+  "file": "plains-zebra.webp",
+  "ratio": 1.199,
+  "credit": "(c) Brooke Smith, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/65556127"
+ },
+ "2440012": {
+  "name": "Koala",
+  "sci": "Phascolarctos cinereus",
+  "file": "koala.webp",
+  "ratio": 1.276,
+  "credit": "(c) Rolf Lawrenz, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/191663109"
+ },
+ "2433376": {
+  "name": "Platypus",
+  "sci": "Ornithorhynchus anatinus",
+  "file": "platypus.webp",
+  "ratio": 3.862,
+  "credit": "(c) dhfischer, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/55687282"
+ },
+ "2433460": {
+  "name": "Galápagos sea lion",
+  "sci": "Zalophus wollebaeki",
+  "file": "galapagos-sea-lion.webp",
+  "ratio": 1.356,
+  "credit": "Simon Tonge, no rights reserved (CC0)",
+  "page": "https://www.inaturalist.org/observations/9273030"
+ },
+ "2442225": {
+  "name": "Green sea turtle",
+  "sci": "Chelonia mydas",
+  "file": "green-sea-turtle.webp",
+  "ratio": 1.556,
+  "credit": "(c) Paul Asman and Jill Lenoble, some rights reserved (CC BY), uploaded by Paul Asman and Jill Lenoble",
+  "page": "https://www.inaturalist.org/photos/160686955"
+ },
+ "6161347": {
+  "name": "Grass snake",
+  "sci": "Natrix natrix",
+  "file": "grass-snake.webp",
+  "ratio": 3.182,
+  "credit": "(c) SIA, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/206011361"
+ },
+ "8901465": {
+  "name": "Puff adder",
+  "sci": "Bitis arietans",
+  "file": "puff-adder.webp",
+  "ratio": 1.801,
+  "credit": "(c) Mahomed Desai, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/84551638"
+ },
+ "5224602": {
+  "name": "Marine iguana",
+  "sci": "Amblyrhynchus cristatus",
+  "file": "marine-iguana.webp",
+  "ratio": 3.218,
+  "credit": "(c) Millie Basden, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/166107717"
+ },
+ "2441370": {
+  "name": "American alligator",
+  "sci": "Alligator mississippiensis",
+  "file": "american-alligator.webp",
+  "ratio": 3.784,
+  "credit": "(c) Jody Shugart, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/206933526"
+ },
+ "1341976": {
+  "name": "Honey bee",
+  "sci": "Apis mellifera",
+  "file": "honey-bee.webp",
+  "ratio": 0.709,
+  "credit": "(c) Eridan Xharahi, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/74183250"
+ },
+ "8225376": {
+  "name": "Old World swallowtail",
+  "sci": "Papilio machaon",
+  "file": "old-world-swallowtail.webp",
+  "ratio": 1.363,
+  "credit": "(c) lugachev_vitaly, some rights reserved (CC BY), uploaded by lugachev_vitaly",
+  "page": "https://www.inaturalist.org/photos/30565267"
+ },
+ "2888443": {
+  "name": "Common poppy",
+  "sci": "Papaver rhoeas",
+  "file": "common-poppy.webp",
+  "ratio": 0.475,
+  "credit": "(c) Dávid Horváth, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/220544883"
+ },
+ "3117424": {
+  "name": "Common daisy",
+  "sci": "Bellis perennis",
+  "file": "common-daisy.webp",
+  "ratio": 1.005,
+  "credit": "(c) Gianni Del Bufalo bygdb, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/158896985"
+ },
+ "5226316": {
+  "name": "Peters's rock agama",
+  "sci": "Agama picticauda",
+  "file": "peters-s-rock-agama.webp",
+  "ratio": 2.074,
+  "credit": "(c) Ben Machado, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/65060287"
+ },
+ "2441341": {
+  "name": "Nile crocodile",
+  "sci": "Crocodylus niloticus",
+  "file": "nile-crocodile.webp",
+  "ratio": 5.49,
+  "credit": "(c) Patrick Jackson, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/407163144"
+ },
+ "2447367": {
+  "name": "Tokay gecko",
+  "sci": "Gekko gecko",
+  "file": "tokay-gecko.webp",
+  "ratio": 1.637,
+  "credit": "(c) Kseniia Marianna Prondzynska, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/337944345"
  }
 }

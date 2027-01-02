@@ -4,7 +4,7 @@
   try {
     const { PMTiles, Protocol } = await import("https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/+esm");
     const { latest } = await fetch("https://stac.overturemaps.org/catalog.json").then(r => r.json());
-    const url = `https://tiles.overturemaps.org/${latest}/buildings.pmtiles`, file = new PMTiles(url), protocol = new Protocol();
+    const url = `https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/${latest}/buildings.pmtiles`, file = new PMTiles(url), protocol = new Protocol();
     await file.getHeader(); protocol.add(file); maplibregl.addProtocol("pmtiles", protocol.tile);
     whenReady(() => {
       if (map.getSource("houses")) return;

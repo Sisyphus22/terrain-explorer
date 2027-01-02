@@ -81,9 +81,13 @@ async function pool(list, n, fn) {
   return out;
 }
 const facet = (j, name) => j.facets.find(f => f.field === name)?.counts.map(c => [+c.name, c.count]) || [];
+// living things out in the wild only: no fossils (London has lions!) and no zoo animals
+const ALIVE = ["HUMAN_OBSERVATION", "MACHINE_OBSERVATION", "OBSERVATION", "OCCURRENCE", "PRESERVED_SPECIMEN", "MATERIAL_SAMPLE"].map(b => "&basisOfRecord=" + b).join("");
+// a painted species may jump the queue only where it is really seen, not after a few odd records
+const regular = (n, list) => n >= 200 || (n >= 8 && n >= 0.01 * list[0][1]);
 function boxAround(lat, lng, r) {
   const rl = Math.min(r / Math.max(Math.cos(lat * rad), 0.15), 8), lo = v => Math.max(-180, Math.min(180, v)).toFixed(3);
-  return `decimalLatitude=${Math.max(-90, lat - r).toFixed(3)},${Math.min(90, lat + r).toFixed(3)}&decimalLongitude=${lo(lng - rl)},${lo(lng + rl)}&occurrenceStatus=PRESENT&hasGeospatialIssue=false`;
+  return `decimalLatitude=${Math.max(-90, lat - r).toFixed(3)},${Math.min(90, lat + r).toFixed(3)}&decimalLongitude=${lo(lng - rl)},${lo(lng + rl)}&occurrenceStatus=PRESENT&hasGeospatialIssue=false${ALIVE}`;
 }
 const byMonth = pairs => { const a = Array(12).fill(0); pairs.forEach(([m, n]) => { a[m - 1] = n; }); return a; };
 
@@ -120,7 +124,7 @@ async function getSpecies(lat, lng, tell) {
   const keys = GROUPS.flatMap(g => g.keys).map(k => "taxonKey=" + k).join("&");
   const year = await pool(MONTHS, 3, async (_, m) => new Map(facet(await ask(`occurrence/search?${where}&${keys}&month=${m + 1}&limit=0&facet=speciesKey&facetLimit=1000`), "SPECIES_KEY")));
   if (year.some(y => !y)) throw new Error("GBIF left out a month");
-  const list = groups.filter(Boolean).flatMap(g => g.list.filter(([k, n], i) => n >= 3 && (i < g.top || art[k])).map(([key, n]) => {
+  const list = groups.filter(Boolean).flatMap(g => g.list.filter(([k, n], i) => n >= 3 && (i < g.top || (art[k] && regular(n, g.list)))).map(([key, n]) => {
     const own = year.map(y => y.get(key) || 0), N = own.reduce((a, b) => a + b, 0); if (N < 3) return null;
     const share = pattern(own, g.all), peak = share.indexOf(1);
     return { key, n, g, own, share, peak, calm: Math.min(...share) > 0.55, burst: Math.max(...own) / N > 0.6 };
@@ -158,7 +162,7 @@ function choose(list, art) {
 
 let artList = null;
 function artIndex() {
-  return artList ||= fetch("wheel/index.json?v=1").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  return artList ||= fetch("wheel/index.json?v=2").then(r => r.ok ? r.json() : {}).catch(() => ({}));
 }
 const FREE = ["cc0", "cc-by", "cc-by-sa", "cc-by-nc", "cc-by-nc-sa"];
 // name and picture of one species
