@@ -913,6 +913,7 @@ window.swotCompose = function (img, mapH, u, opts) {
   return out;
 };
 
+window.teData = { getJSON, getPlace, getClimate };   // shared with the seasons wheel
 window.swotAnalyse = analyse;   // handy from the console: swotAnalyse(lng, lat)
 refresh();
 })();

@@ -212,6 +212,28 @@
   @media (max-width:600px) { .secwin { left:8px !important; right:8px; width:auto; top:auto !important; bottom:8px; } }
   @media (max-width:600px) { #report { left:8px; right:8px; width:auto; top:auto; bottom:8px; max-height:62%; } }
   @media (max-width:600px) { #panel { width:calc(100% - 70px); max-height:calc(100% - 90px); } #readout { display:none; } .maplibregl-ctrl-attrib { font-size:9px; } }
+  /* Seasons wheel */
+  #wheelBox { position:fixed; inset:0; z-index:40; background:#fdfaf3; color:#26303a; }
+  #wheelBox[hidden], #whCard[hidden], #whForm[hidden] { display:none; }
+  #whStage { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+  #whStage svg { width:min(100vw,100vh); height:min(100vw,100vh); display:block; }
+  .wh-bar { position:absolute; top:12px; right:14px; display:flex; gap:8px; align-items:center; z-index:2; }
+  #whClose { border:0; background:none; font-size:30px; line-height:1; cursor:pointer; color:#26303a; padding:2px 8px; }
+  .wh-c { cursor:pointer; outline:none; } .wh-c, .wh-m { transition:opacity .2s; }
+  .wh-c:focus-visible .wh-name { text-decoration:underline; }
+  .wh-dim .wh-c { opacity:.28; } .wh-dim .wh-c.wh-on { opacity:1; } .wh-m { pointer-events:none; }
+  #whCard { position:absolute; left:18px; top:50%; transform:translateY(-50%); width:270px; padding:16px; background:#fff; border-radius:12px; box-shadow:0 4px 24px rgba(40,50,60,.18); z-index:2; }
+  #whCard b { display:block; font-size:18px; line-height:1.25; } #whCard p { margin:8px 0; font-size:13px; } #whCard .wh-small { font-size:11px; color:#59636c; } #whCard a { color:var(--accent); }
+  .wh-bars { display:flex; gap:4px; height:64px; margin:10px 0 4px; }
+  .wh-bars span { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; font-size:10px; color:#59636c; } .wh-bars i { width:100%; border-radius:3px 3px 0 0; }
+  #whForm { position:absolute; right:14px; top:56px; width:330px; max-width:calc(100vw - 28px); padding:16px; background:#fff; border-radius:12px; box-shadow:0 4px 24px rgba(40,50,60,.2); z-index:3; }
+  #whForm b { font-size:16px; } #whForm p { margin:6px 0; font-size:12.5px; } #whForm .wh-eg { color:#59636c; }
+  #whForm textarea, #whForm input { width:100%; padding:8px; border:1px solid #c9c5bc; border-radius:7px; font:inherit; margin-bottom:8px; } #whForm div { display:flex; flex-wrap:wrap; gap:6px; } #whErr { color:#b3261e; }
+  .wh-wait { text-align:center; font-size:16px; } .wh-spin { width:84px; height:84px; margin:0 auto 14px; border-radius:50%; background:conic-gradient(#f4583f,#eda52f,#a9487a,#3f63b8,#2fae9b,#b4c83c,#f4583f); -webkit-mask:radial-gradient(closest-side,transparent 62%,#000 64%); mask:radial-gradient(closest-side,transparent 62%,#000 64%); animation:whspin 2.6s linear infinite; }
+  @keyframes whspin { to { transform:rotate(1turn); } }
+  @media (prefers-reduced-motion:reduce) { .wh-spin { animation:none; } .wh-c, .wh-m { transition:none; } }
+  @media (max-width:900px) { #whStage { align-items:flex-start; padding-top:56px; } #whCard { top:auto; bottom:12px; left:12px; right:12px; width:auto; transform:none; max-height:46%; overflow:auto; } }
+  @media (max-width:600px) { .wh-bar { left:8px; right:4px; justify-content:flex-end; } }
 </style>
 </head>
 <body>
@@ -346,6 +368,10 @@
     </div>
     <h2>My layers (tracing)</h2>
     <button class="btn wide" id="layersBtn" title="Open the Layers panel: trace the map on separate layers, like Illustrator">✏ Layers: trace the map</button>
+
+    <h2>Seasons wheel</h2>
+    <button class="btn wide" id="wheelBtn" title="A round, painted calendar of any place: its animals, plants, rain, temperatures and daylight">🌿 Seasons wheel: pick a place</button>
+    <div id="wheelHint" class="hint"></div>
 
     <h2>SWOT site analysis</h2>
     <button class="btn wide" id="autoBtn" title="Click a site anywhere on Earth for a draft SWOT from open data">🔍 Auto SWOT: analyse a site</button>
@@ -810,7 +836,7 @@ map.on("mousemove", async e => {
   readout.innerHTML = `Elevation <b>${Math.round(h)} m</b> · ${ll}`;
 });
 </script>
-<script src="swot.js?v=14"></script>
+<script src="swot.js?v=15"></script>
 <script src="sections.js?v=17"></script>
 <script src="layers.js?v=10"></script>
 <script src="analysis.js?v=1"></script>
@@ -818,6 +844,7 @@ map.on("mousemove", async e => {
 <script src="export.js?v=16"></script>
 <script src="terrax.js?v=19"></script>
 <script src="houses.js?v=18"></script>
+<script src="wheel.js?v=1"></script>
 <script>
 // installable app (Windows, macOS, Linux, ChromeOS, Android)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
