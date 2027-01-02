@@ -108,7 +108,9 @@ async function ask(path) {
   }
 }
 async function getSpecies(lat, lng, tell) {
-  const art = await artIndex();
+  // trees are planted far from home, in parks and gardens: a painting only goes first where its tree grows wild
+  const wild = ([w, s, e, n]) => lng >= w && lng <= e && lat >= s && lat <= n;
+  const art = Object.fromEntries(Object.entries(await artIndex()).filter(([, a]) => !a.home || wild(a.home)));
   let where, groups, reach;
   for (reach of [0.25, 1, 2.5]) {         // empty places need a wider look
     where = boxAround(lat, lng, reach);
@@ -144,10 +146,10 @@ async function getSpecies(lat, lng, tell) {
   return { chosen: chosen.filter(s => !s.burst), reach, without: bad => choose(list.filter(s => !s.drop && !s.burst && !bad.has(s.key)), art) };
 }
 
-// a mix of groups, spread over the year, and painted ones first
+// a mix of groups, spread over the year, and painted ones first (a star, such as the wedge-tailed eagle, before commoner ones)
 function choose(list, art) {
   const left = new Set(list), months = Array(12).fill(0), out = [];
-  const worth = s => Math.log10(s.n + 1) + (art[s.key] ? 3 : 0) + (s.calm ? 0 : 0.7) - 1.6 * months[s.peak] - 0.3 * (months[(s.peak + 1) % 12] + months[(s.peak + 11) % 12]);
+  const worth = s => Math.log10(s.n + 1) + (art[s.key] ? 3 : 0) + (art[s.key]?.star ? 2 : 0) + (s.calm ? 0 : 0.7) - 1.6 * months[s.peak] - 0.3 * (months[(s.peak + 1) % 12] + months[(s.peak + 11) % 12]);
   const take = from => {
     const best = from.sort((a, b) => worth(b) - worth(a))[0];
     if (!best) return false;
@@ -162,13 +164,13 @@ function choose(list, art) {
 
 let artList = null;
 function artIndex() {
-  return artList ||= fetch("wheel/index.json?v=2").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  return artList ||= fetch("wheel/index.json?v=3").then(r => r.ok ? r.json() : {}).catch(() => ({}));
 }
 const FREE = ["cc0", "cc-by", "cc-by-sa", "cc-by-nc", "cc-by-nc-sa"];
 // name and picture of one species
 async function dress(s) {
   const art = (await artIndex())[s.key], get = window.teData.getJSON;
-  if (art) return { ...s, sci: art.sci, name: art.name, img: "wheel/" + art.file, painted: true, credit: art.credit, page: art.page, ratio: art.ratio };
+  if (art) return { ...s, sci: art.sci, name: art.name, img: "wheel/" + art.file, painted: true, by: art.by, credit: art.credit, page: art.page, ratio: art.ratio };
   const sp = await ask(`species/${s.key}`), sci = sp.canonicalName || sp.species;
   if (!sci || SKIP.has(sci)) return null;
   const found = (await get(`${INAT}taxa?q=${encodeURIComponent(sci)}&rank=species&per_page=3`, {}, 20000).catch(() => null))?.results || [];
@@ -354,8 +356,8 @@ function wheelSVG() {
   let ring = ""; for (let i = 0; i < 180; i++) ring += `<path d="${band(R.ring0, R.ring1, i / 15, (i + 1.25) / 15)}" fill="${colourAt((i + 0.5) / 15, south)}"/>`;
   const wash = Array.from({ length: 24 }, (_, i) => { const m = i / 2 + rnd() * 0.5, [x, y] = pt(430 + rnd() * 170, m); return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(85 + rnd() * 75).toFixed(0)}" fill="${colourAt(m, south)}" opacity=".27"/>`; }).join("");
   const words = place.split(","), head = wrapName(words[0], 20), names = paint => [...new Set(species.filter(s => s.img && !!s.painted === paint).map(s => s.credit.replace(/\(c\)\s*/i, "© ").replace(/,? ?(some|no|all) rights reserved/i, "").replace(/, uploaded by .*$/i, "").trim()))].filter(Boolean).join("; "), credits = names(false);
-  const painted = species.some(s => s.painted), fine = [];
-  let line = (painted ? "Paintings: made with AI (Purple Chicken, FLUX.2 klein) after photos by " + names(true) + ". " : "") + "Records: GBIF.org. Weather 2020–2024: ERA5, Open-Meteo. " + (credits ? "Photos via iNaturalist: " + credits + "." : "");
+  const painted = names(true), drawn = [...new Set(species.map(s => s.by).filter(Boolean))].join(", "), fine = [];
+  let line = (painted ? "Paintings: made with AI (Purple Chicken, FLUX.2 klein) after photos by " + painted + ". " : "") + (drawn ? `Some drawn with AI (${drawn}). ` : "") + "Records: GBIF.org. Weather 2020–2024: ERA5, Open-Meteo. " + (credits ? "Photos via iNaturalist: " + credits + "." : "");
   for (const w of line.split(" ")) { if (!fine.length || (fine.at(-1) + " " + w).length > 70) fine.push(w); else fine[fine.length - 1] += " " + w; }
   const notes = fine.length > 15 ? [...fine.slice(0, 14), "More credits: click the pictures in the app."] : fine;
   const key = [["url(#whRain)", `Rain in mm${climate ? `, ${fmtInt(climate.annual)} a year` : ""}`, "r"], ["#e2502f", "Average hottest of the day", "l"], ["#2f5fae", "Average coldest of the night", "l"], ["#ffc629", "Sun rays: longer days, longer rays", "d"]];
@@ -409,7 +411,7 @@ function card(i) {
   c.innerHTML = `<b>${esc(s.name)}</b><i>${esc(s.sci)}</i><p>${s.g.label}. ${fmtInt(s.n)} records within about ${km} km. ${s.calm ? `Seen all through the year, a little more in ${MONTHS[s.peak]}.` : `Recorded most in ${MONTHS[s.peak]}.`}</p>
     <div class="wh-bars" role="img" aria-label="Records by month">${s.share.map((v, m) => `<span title="${MONTHS[m]}: ${fmtInt(s.own[m])} records"><i style="height:${Math.max(4, v * 46).toFixed(0)}px;background:${colourAt(m + 0.5, south)}"></i>${MON[m][0]}</span>`).join("")}</div>
     <p class="wh-small">Bars compare it with everything else recorded in its group that month, because people go looking more in some months than others.</p>
-    <p class="wh-small">${s.painted ? "Painted after a photo: " : "Photo: "}${esc(s.credit || "none with an open licence")}</p>${/^https:\/\//.test(s.page || "") ? `<a href="${esc(s.page)}" target="_blank" rel="noopener">More about it ↗</a>` : ""}`;
+    <p class="wh-small">${s.by ? `Drawn with AI (${esc(s.by)})` : (s.painted ? "Painted after a photo: " : "Photo: ") + esc(s.credit || "none with an open licence")}</p>${/^https:\/\//.test(s.page || "") ? `<a href="${esc(s.page)}" target="_blank" rel="noopener">More about it ↗</a>` : ""}`;
 }
 
 // ---------- open, and save ----------

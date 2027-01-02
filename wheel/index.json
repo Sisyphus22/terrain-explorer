@@ -1070,5 +1070,169 @@
   "ratio": 1.637,
   "credit": "(c) Kseniia Marianna Prondzynska, some rights reserved (CC BY)",
   "page": "https://www.inaturalist.org/observations/337944345"
+ },
+ "2495134": {
+  "name": "Emu",
+  "sci": "Dromaius novaehollandiae",
+  "file": "emu.webp",
+  "ratio": 0.791,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/2495134"
+ },
+ "2479798": {
+  "name": "Budgerigar",
+  "sci": "Melopsittacus undulatus",
+  "file": "budgerigar.webp",
+  "ratio": 1.25,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/2479798"
+ },
+ "2479311": {
+  "name": "Crimson rosella",
+  "sci": "Platycercus elegans",
+  "file": "crimson-rosella.webp",
+  "ratio": 1.397,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/2479311"
+ },
+ "2480108": {
+  "name": "Red-tailed black cockatoo",
+  "sci": "Calyptorhynchus banksii",
+  "file": "red-tailed-black-cockatoo.webp",
+  "ratio": 0.571,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/2480108"
+ },
+ "2435451": {
+  "name": "Tasmanian devil",
+  "sci": "Sarcophilus harrisii",
+  "file": "tasmanian-devil.webp",
+  "ratio": 1.299,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/2435451"
+ },
+ "11869920": {
+  "name": "River red gum",
+  "sci": "Eucalyptus camaldulensis",
+  "file": "river-red-gum.webp",
+  "ratio": 1.031,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/11869920",
+  "home": [112, -39, 154, -11]
+ },
+ "3176368": {
+  "name": "Snow gum",
+  "sci": "Eucalyptus pauciflora",
+  "file": "snow-gum.webp",
+  "ratio": 1.085,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/3176368",
+  "home": [139, -43.7, 153, -28]
+ },
+ "5418458": {
+  "name": "Ghost gum",
+  "sci": "Corymbia aparrerinja",
+  "file": "ghost-gum.webp",
+  "ratio": 1.026,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/5418458",
+  "home": [120, -27.5, 145, -15]
+ },
+ "3177431": {
+  "name": "Sydney red gum",
+  "sci": "Angophora costata",
+  "file": "sydney-red-gum.webp",
+  "ratio": 1.059,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/3177431",
+  "home": [147, -38, 154, -23]
+ },
+ "2978604": {
+  "name": "Golden wattle",
+  "sci": "Acacia pycnantha",
+  "file": "golden-wattle.webp",
+  "ratio": 1.029,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/2978604",
+  "home": [134, -39.5, 151, -31]
+ },
+ "8119595": {
+  "name": "Illawarra flame tree",
+  "sci": "Brachychiton acerifolius",
+  "file": "illawarra-flame-tree.webp",
+  "ratio": 1.148,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/8119595",
+  "home": [143, -36, 154, -10]
+ },
+ "7660235": {
+  "name": "Boab",
+  "sci": "Adansonia gregorii",
+  "file": "boab.webp",
+  "ratio": 1.002,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/7660235",
+  "home": [121.5, -19, 132, -13.5]
+ },
+ "2779447": {
+  "name": "Austral grass tree",
+  "sci": "Xanthorrhoea australis",
+  "file": "grass-tree.webp",
+  "ratio": 0.695,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/2779447",
+  "home": [138, -43.7, 152, -30]
+ },
+ "2779434": {
+  "name": "Balga grass tree",
+  "sci": "Xanthorrhoea preissii",
+  "file": "grass-tree.webp",
+  "ratio": 0.695,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/2779434",
+  "home": [114, -35.2, 119, -28]
+ },
+ "5415832": {
+  "name": "Broad-leaved paperbark",
+  "sci": "Melaleuca quinquenervia",
+  "file": "broad-leaved-paperbark.webp",
+  "ratio": 0.866,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/5415832",
+  "home": [142, -35, 154, -10]
+ },
+ "3670980": {
+  "name": "Queensland bottle tree",
+  "sci": "Brachychiton rupestris",
+  "file": "queensland-bottle-tree.webp",
+  "ratio": 0.675,
+  "by": "Gendo",
+  "credit": "",
+  "page": "https://www.gbif.org/species/3670980",
+  "home": [146, -29, 153, -20]
+ },
+ "5229181": {
+  "name": "Wedge-tailed eagle",
+  "sci": "Aquila audax",
+  "file": "wedge-tailed-eagle.webp",
+  "ratio": 1.637,
+  "star": true,
+  "credit": "(c) Mark Kriedemann, some rights reserved (CC BY)",
+  "page": "https://www.inaturalist.org/observations/87194177"
  }
 }
